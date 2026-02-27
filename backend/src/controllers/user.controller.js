@@ -1,7 +1,6 @@
 import {asyncHandler} from "../utils/asyncHandler.js"
 import {ApiError} from "../utils/ApiError.js"
 import {User} from "../models/User.model.js"
-import {uploadOnCloudinary} from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import jwt from "jsonwebtoken"
 
@@ -38,7 +37,7 @@ const registerUser = asyncHandler( async (req ,res) => {
     }
 
     const user =  await User.create({
-                        passwordHash : passwordhash,
+                        passwordHash : passwordHash,
                         username : username.toLowerCase()
                    })
     
@@ -59,9 +58,7 @@ const loginUser = asyncHandler( async(req, res) => {
         throw new ApiError(400, "username or password is required")
     }
 
-    const user = await User.findOne({
-        $or : [ {username}]
-    })
+    const user = await User.findOne({username}).select("+passwordHash")
 
     if(!user){
         throw new ApiError(400, "user does not exist")
@@ -113,3 +110,6 @@ const logoutUser = asyncHandler(async(req, res) => {
     .clearCookie("refreshToken", options)
     .json(new ApiResponse(200, {}, "User logged out"))
 })
+
+
+export {registerUser, loginUser, logoutUser, generateAccessAndRefreshToken}

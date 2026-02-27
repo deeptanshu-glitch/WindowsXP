@@ -24,14 +24,14 @@ const userSchema = new mongoose.Schema({
 
 
 userSchema.pre("save", async function(){
-    if(this.isModified("password")){
-        this.password = await bcrypt.hash(this.password, 10)
+    if(this.isModified("passwordHash")){
+        this.passwordHash = await bcrypt.hash(this.passwordHash, 10)
     }
     
 })
 
 userSchema.methods.isPasswordCorrect = async function(password){
-    return await bcrypt.compare(password, this.password)
+    return await bcrypt.compare(password, this.passwordHash)
 }
 
 userSchema.methods.generateAccessToken = function(){
