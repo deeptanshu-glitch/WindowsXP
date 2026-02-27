@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../assets/Logo.jpeg";
 import PowerOff from "../assets/PowerOff.png";
+import { signup } from "../api/auth.js";
 
 function Register() {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     username: "",
-    email: "",
     password: "",
     confirmPassword: "",
   });
@@ -31,24 +31,11 @@ function Register() {
         throw new Error("Passwords do not match");
       }
 
-      // Replace URL with your backend API endpoint
-      const res = await fetch("http://localhost:5000/api/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: formData.username,
-          email: formData.email,
-          password: formData.password,
-        }),
+      // call backend using axios helper
+      const data = await signup({
+        username: formData.username,
+        password: formData.password,
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data?.message || "Registration failed");
-      }
 
       setMessage("Registration successful! Redirecting to login...");
       setTimeout(() => navigate("/"), 1000); // go to login page
@@ -100,16 +87,7 @@ function Register() {
               required
             />
 
-            <label className="block mb-1 text-sm">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter email"
-              className="w-full mb-3 px-3 py-2 rounded bg-white/90 text-black outline-none"
-              required
-            />
+
 
             <label className="block mb-1 text-sm">Password</label>
             <input

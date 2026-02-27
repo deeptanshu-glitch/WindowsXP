@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Logo from "../assets/Logo.jpeg";
 import PowerOff from "../assets/PowerOff.png";
-import { RiAdminFill } from "react-icons/ri";
-import { FaUser } from "react-icons/fa";
+import { login } from "../api/auth.js";
 
 function Login() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     username: "",
     password: "",
@@ -25,25 +25,16 @@ function Login() {
     setMessage("");
 
     try {
-      // Replace URL with your backend API endpoint
-      const res = await fetch("http://localhost:5000/api/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData), // sends { username, password } to backend
+      const data = await login({
+        username: formData.username,
+        password: formData.password,
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data?.message || "Login failed");
-      }
-
-      setMessage("Login successful");
+      setMessage("Login successful! Redirecting...");
       console.log("Backend response:", data);
+      setTimeout(() => navigate("/desktop"), 1000);
     } catch (error) {
-      setMessage(error.message || "Something went wrong");
+      setMessage(error.response?.data?.message || error.message || "Something went wrong");
     } finally {
       setLoading(false);
     }

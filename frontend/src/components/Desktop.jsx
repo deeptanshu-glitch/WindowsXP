@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
-
+import { useNavigate } from "react-router-dom";
+import { logout } from "../api/auth.js";
 
 import landscape from "../assets/Landscape.png";
 import WindowsLogo from "../assets/WindowsLogo.jpeg";
@@ -15,6 +16,7 @@ const ICON_GAP = 96;
 const ICON_WIDTH = 88; // 🔥 FIXED WIDTH (IMPORTANT)
 
 function App() {
+  const navigate = useNavigate();
   const dragRefs = useRef([]);
   const [dragging, setDragging] = useState(null);
   const offset = useRef({ x: 0, y: 0 });
@@ -82,7 +84,22 @@ function App() {
 
       {/* ================= TASKBAR ================= */}
       <div className="fixed bottom-0 w-full h-12 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 flex items-center px-2 shadow-inner">
-        <div className="flex items-center bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md">
+        <button
+          onClick={async () => {
+            try {
+              await logout();
+              navigate("/");
+            } catch (error) {
+              console.error("Logout failed:", error);
+              navigate("/");
+            }
+          }}
+          className="flex items-center bg-red-600 hover:bg-red-700 text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md"
+        >
+          <img src={WindowsLogo} className="w-6 h-6 mr-2 pointer-events-none" />
+          <span>Logout</span>
+        </button>
+        <div className="flex items-center bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md ml-2">
           <img src={WindowsLogo} className="w-6 h-6 mr-2 pointer-events-none" />
           <span>Start</span>
         </div>

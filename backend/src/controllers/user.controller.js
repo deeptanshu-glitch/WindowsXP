@@ -22,26 +22,25 @@ const generateAccessAndRefreshToken = async(userId) => {
 }
 
 const registerUser = asyncHandler( async (req ,res) => {
-    const {username, passwordHash } = req.body
+    // expect plaintext password from client
+    const { username, password } = req.body
 
-    if([username, passwordHash].some( (field) => field?.trim() === "" )) {
-        throw new ApiError(400, "username is required")
+    if([username, password].some( (field) => field?.trim() === "" )) {
+        throw new ApiError(400, "username and password are required")
     }
 
-    const existedUser = await User.findOne({
-        $or: [ {username} ]
-    })
+    const existedUser = await User.findOne({ username })
 
     if(existedUser){
-        throw new ApiError(409, "User with email or username already exists")
+        throw new ApiError(409, "User with username already exists")
     }
 
     const user =  await User.create({
-                        passwordHash : passwordHash,
+                        passwordHash : password,
                         username : username.toLowerCase()
                    })
     
-    const createdUser = await User.findById(user._id).select( "-password -refreshToken")
+    const createdUser = await User.findById(user._id).select( "-passwordHash -refreshToken")
 
     if(!createdUser) throw new ApiError(500, "Something went wrong while registering user")
 
@@ -52,10 +51,10 @@ const registerUser = asyncHandler( async (req ,res) => {
 
 
 const loginUser = asyncHandler( async(req, res) => {
-    const {username, passwordHash} = req.body
+    const {username, password} = req.body
 
-    if(!username){
-        throw new ApiError(400, "username or password is required")
+    if(!username || !password){
+        throw new ApiError(400, "username and password are required")
     }
 
     const user = await User.findOne({username}).select("+passwordHash")
@@ -64,10 +63,10 @@ const loginUser = asyncHandler( async(req, res) => {
         throw new ApiError(400, "user does not exist")
     }
 
-    const isPasswordValid = await user.isPasswordCorrect(passwordHash)
+    const isPasswordValid = await user.isPasswordCorrect(password)
 
     if(!isPasswordValid){
-        throw new ApiError(401, "Invalid user crediantial")
+        throw new ApiError(401, "Invalid user credential")
     }
 
     const {accessToken, refreshToken} = await generateAccessAndRefreshToken(user._id)
@@ -101,8 +100,9 @@ const logoutUser = asyncHandler(async(req, res) => {
     )
 
     const options = {
-        httpOnly : true,
-        secure : true
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax"
     }
 
     return res.status(200)
