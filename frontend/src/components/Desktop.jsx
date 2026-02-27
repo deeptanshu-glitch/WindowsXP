@@ -207,9 +207,14 @@ function App() {
                 defaultWidth={900}
                 defaultHeight={600}
               >
-                <div className="w-full h-full p-4 bg-white flex items-center justify-center text-gray-600">
-                  <p>Internet Explorer coming soon...</p>
-                </div>
+                
+
+    
+<div className="w-full h-full p-4 bg-white flex items-center justify-center text-gray-600">
+ <p>Internet Explorer coming soon...</p>
+ </div>
+
+  
               </XPWindow>
             );
           }
