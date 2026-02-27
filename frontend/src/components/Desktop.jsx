@@ -49,7 +49,14 @@ function App() {
     { img: Folder, label: "My Folder" },
     { img: Explorer, label: "Internet Explorer" },
     { img: Notepad, label: "Notepad" },
-    { img: SnakeIcon, label: "Snake", onClick: () => setShowSnake(true) },
+    {
+      img: SnakeIcon,
+      label: "Snake",
+      onClick: () => {
+        setShowSnake(true);
+        setShowStart(false);
+      },
+    },
   ];
 
   return (
@@ -93,7 +100,12 @@ function App() {
 
       {showStart && (
         <div className="fixed bottom-12 left-2 z-50">
-          <Start />
+          <Start
+            onOpenSnake={() => {
+              setShowSnake(true);
+              setShowStart(false);
+            }}
+          />
         </div>
       )}
 
@@ -109,14 +121,37 @@ function App() {
           <span>Start</span>
         </button>
 
+         
         <div className="flex items-center ml-4 space-x-2">
+          {showSnake && (
+            <button
+              type="button"
+              className="flex items-center bg-blue-500 text-white px-3 py-1 rounded-md"
+            >
+              <img src={SnakeIcon} className="w-5 h-5 mr-2 pointer-events-none" />
+              <span>Snake</span>
+            </button>
+          )}
+
           <div className="flex items-center bg-blue-500 text-white px-3 py-1 rounded-md">
             <img src={Paint} className="w-5 h-5 mr-2 pointer-events-none" />
             <span>Paint</span>
           </div>
 
+
+          
+
+
+
        
         </div>
+
+
+        <div>
+             Date 
+          </div>
+
+
       </div>
     </>
   );

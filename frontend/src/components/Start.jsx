@@ -15,14 +15,17 @@ import PC from "../assets/PC.jpeg";
 import Run from "../assets/Run.png";
 import Search from "../assets/Search.png";
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { logout } from "../api/auth.js";
 import LogOff from "../assets/LogOff.png";
 import GreenLogo from "../assets/GreenLogo.png";
+import AllPrograms from "./AllPrograms.jsx";
 
 
 
-function Start() {
+function Start({ onOpenSnake }) {
   const navigate = useNavigate();
+  const [showAllPrograms, setShowAllPrograms] = useState(false);
   const leftItems = [
     { label: "Internet Explorer", icon: explorer },
     { label: "Microsoft Word 2003", icon: Notepad },
@@ -47,7 +50,7 @@ function Start() {
   ];
 
   return (
-    <div className="w-[330px] overflow-hidden rounded-t-md border border-blue-900 shadow-2xl">
+    <div className="relative w-[330px] overflow-visible rounded-t-md border border-blue-900 shadow-2xl">
       <div className="flex h-12 items-center gap-2 bg-gradient-to-r from-blue-900 via-blue-700 to-blue-400 px-3">
         <img src={Logo} alt="User" className="h-7 w-7 rounded-full border border-white/70 object-cover" />
         <span className="text-sm font-semibold text-white">Yashi</span>
@@ -76,7 +79,13 @@ function Start() {
 
               <span className="font-medium">All Programs</span>
             </div>
-            <img src={GreenLogo} alt="Open All Programs" className="h-4 w-4 object-contain" />
+            <button
+              type="button"
+              onClick={() => setShowAllPrograms((prev) => !prev)}
+              className="rounded p-0.5 hover:bg-blue-100"
+            >
+              <img src={GreenLogo} alt="Open All Programs" className="h-4 w-4 object-contain" />
+            </button>
           </div>
         </div>
 
@@ -118,6 +127,18 @@ function Start() {
 
       
       </div>
+
+      {showAllPrograms && (
+        <div className="absolute bottom-10 left-[100%] z-50 ml-1">
+          <AllPrograms
+            onOpenSnake={() => {
+              onOpenSnake?.();
+              setShowAllPrograms(false);
+            }}
+            onClose={() => setShowAllPrograms(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

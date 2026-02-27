@@ -81,7 +81,7 @@ function GameWindow({ onClose }) {
       <button
         type="button"
         onClick={restoreWindow}
-        className="fixed bottom-14 left-56 z-40 flex items-center gap-2 rounded border border-blue-800 bg-blue-700 px-3 py-1 text-sm text-white shadow-lg"
+        className="fixed bottom-14 left-56 z-[60] flex items-center gap-2 rounded border border-blue-800 bg-blue-700 px-3 py-1 text-sm text-white shadow-lg"
       >
         <span className="font-semibold">Snake</span>
       </button>
@@ -89,7 +89,7 @@ function GameWindow({ onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-40 bg-black/20">
+    <div className="fixed inset-0 z-[60] bg-black/20">
       <div
         className="absolute overflow-hidden rounded-md border border-blue-900 bg-black shadow-2xl"
         style={{ left: position.x, top: position.y, width: size.width, height: size.height }}
