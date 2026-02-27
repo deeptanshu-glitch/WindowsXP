@@ -1,7 +1,8 @@
 import GameWindow from "./GameWindow.jsx";
 
-function Snake({ onClose }) {
-  return <GameWindow onClose={onClose} />;
+// Wrapper component that forwards embedded flag and onClose
+function Snake({ onClose, isEmbedded = false }) {
+  return <GameWindow onClose={onClose} isEmbedded={isEmbedded} />;
 }
 
 export default Snake;
