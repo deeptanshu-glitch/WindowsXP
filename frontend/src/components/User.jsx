@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import Logo from "../assets/Logo.jpeg";
 import PowerOff from "../assets/PowerOff.png";
 import { RiAdminFill } from "react-icons/ri";
@@ -107,6 +108,13 @@ function Login() {
             >
               {loading ? "Logging in..." : "Log In"}
             </button>
+
+            <p className="mt-3 text-sm">
+              Don&apos;t have an account?{" "}
+              <Link to="/register" className="underline hover:text-blue-200">
+                Sign up
+              </Link>
+            </p>
 
             {message && <p className="mt-3 text-sm">{message}</p>}
 
