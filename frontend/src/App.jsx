@@ -1,94 +1,106 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
+import { useState, useRef } from "react";
+import "./App.css";
 
-import './App.css'
 import landscape from "./assets/Landscape.png";
 import WindowsLogo from "./assets/WindowsLogo.jpeg";
-import Paint from  "./assets/Paint.png";
+import Paint from "./assets/Paint.png"
 import Pc from "./assets/Pc.jpeg";
 import Folder from "./assets/Folder.jpeg";
 import Explorer from "./assets/explorer.png";
 import Notepad from "./assets/Notepad.png";
 
-
+const ICON_X = 24;
+const ICON_TOP = 20;
+const ICON_GAP = 96;
+const ICON_WIDTH = 88; // 🔥 FIXED WIDTH (IMPORTANT)
 
 function App() {
-  const [count, setCount] = useState(0)
+  const dragRefs = useRef([]);
+  const [dragging, setDragging] = useState(null);
+  const offset = useRef({ x: 0, y: 0 });
+
+  const handleMouseDown = (index, e) => {
+    const rect = dragRefs.current[index].getBoundingClientRect();
+    offset.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+    setDragging(index);
+  };
+
+  const handleMouseMove = (e) => {
+    if (dragging === null) return;
+    const el = dragRefs.current[dragging];
+    el.style.left = `${e.clientX - offset.current.x}px`;
+    el.style.top = `${e.clientY - offset.current.y}px`;
+  };
+
+  const handleMouseUp = () => setDragging(null);
+
+  const icons = [
+    { img: Pc, label: "My Computer" },
+    { img: Folder, label: "My Folder" },
+    { img: Explorer, label: "Internet Explorer" },
+    { img: Notepad, label: "Notepad" },
+  ];
 
   return (
     <>
-   <div
-  className="h-screen bg-cover bg-center p-4"
-  style={{ backgroundImage: `url(${landscape})` }}
->
-  <div className="flex flex-col space-y-6 w-24">
+      {/* ================= DESKTOP ================= */}
+      <div
+        className="relative h-screen bg-cover bg-center select-none"
+        style={{ backgroundImage: `url(${landscape})` }}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+      >
+        {icons.map((icon, i) => (
+          <div
+            key={i}
+            ref={(el) => (dragRefs.current[i] = el)}
+            onMouseDown={(e) => handleMouseDown(i, e)}
+            className="absolute cursor-pointer select-none"
+            style={{
+              left: ICON_X,
+              top: ICON_TOP + i * ICON_GAP,
+              width: ICON_WIDTH,              // ✅ SAME WIDTH
+              WebkitTapHighlightColor: "transparent",
+            }}
+          >
+            <div className="flex flex-col items-center text-white p-2 rounded">
+              <img
+                src={icon.img}
+                className="w-12 h-12 pointer-events-none"
+                draggable={false}
+              />
+              <span className="text-xs mt-1 text-center leading-tight">
+                {icon.label}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
 
-    {/* My Computer */}
-    <div className="flex flex-col items-center text-white cursor-pointer hover:bg-blue-500/30 p-2 rounded">
-      <img src={Pc} alt="My Computer" className="w-12 h-12" />
-      <span className="text-sm mt-1 text-center drop-shadow-md">
-        My Computer
-      </span>
-    </div>
+      {/* ================= TASKBAR ================= */}
+      <div className="fixed bottom-0 w-full h-12 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 flex items-center px-2 shadow-inner">
+        <div className="flex items-center bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md">
+          <img src={WindowsLogo} className="w-6 h-6 mr-2 pointer-events-none" />
+          <span>Start</span>
+        </div>
 
-    {/* My Folder */}
-    <div className="flex flex-col items-center text-white cursor-pointer hover:bg-blue-500/30 p-2 rounded">
-      <img src={Folder} alt="My Folder" className="w-12 h-12 " />
-      <span className="text-sm mt-1 text-center drop-shadow-md">
-        My Folder
-      </span>
-    </div>
+        <div className="flex items-center ml-4 space-x-2">
+          <div className="flex items-center bg-blue-500 text-white px-3 py-1 rounded-md">
+            <img src={Paint} className="w-5 h-5 mr-2 pointer-events-none" />
+            <span>Paint</span>
+          </div>
 
-    {/* Internet Explorer */}
-    <div className="flex flex-col items-center text-white cursor-pointer hover:bg-blue-500/30 p-2 rounded">
-      <img src={Explorer} alt="Internet Explorer" className="w-12 h-12" />
-      <span className="text-sm mt-1 text-center drop-shadow-md">
-        Internet Explorer
-      </span>
-    </div>
-
-    {/* Notepad */}
-    <div className="flex flex-col items-center text-white cursor-pointer hover:bg-blue-500/30 p-2 rounded">
-      <img src={Notepad} alt="Notepad" className="w-12 h-12" />
-      <span className="text-sm mt-1 text-center drop-shadow-md">
-        Notepad
-      </span>
-    </div>
-
-  </div>
-</div>
-
-
-
-
-
-
-     <div className="fixed bottom-0 w-full h-12 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 flex items-center px-2 shadow-inner">
-
-  {/* Start Button */}
-  <div className="flex items-center bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md">
-    <img src={WindowsLogo} alt="Windows Logo" className="w-6 h-6 mr-2" />
-    <span>Start</span>
-  </div>
-
-  {/* Open Apps */}
-  <div className="flex items-center ml-4 space-x-2">
-
-    <div className="flex items-center bg-blue-500 hover:bg-blue-400 text-white px-3 py-1 rounded-md cursor-pointer">
-      <img src={Paint} alt="Paint" className="w-5 h-5 mr-2" />
-      <span>Paint</span>
-    </div>
-
-    <div className="flex items-center bg-blue-500 hover:bg-blue-400 text-white px-3 py-1 rounded-md cursor-pointer">
-      <img src={WindowsLogo} alt="Hash Player" className="w-5 h-5 mr-2" />
-      <span>Hash Player</span>
-    </div>
-
-  </div>
-
-</div>
+          <div className="flex items-center bg-blue-500 text-white px-3 py-1 rounded-md">
+            <img src={WindowsLogo} className="w-5 h-5 mr-2 pointer-events-none" />
+            <span>Hash Player</span>
+          </div>
+        </div>
+      </div>
     </>
-  )
+  );
 }
 
-export default App
+export default App;
