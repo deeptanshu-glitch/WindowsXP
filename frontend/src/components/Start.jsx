@@ -14,8 +14,15 @@ import Paint from "../assets/Paint.png";
 import PC from "../assets/PC.jpeg";
 import Run from "../assets/Run.png";
 import Search from "../assets/Search.png";
+import { useNavigate } from "react-router-dom";
+import { logout } from "../api/auth.js";
+import LogOff from "../assets/LogOff.png";
+import GreenLogo from "../assets/GreenLogo.png";
+
+
 
 function Start() {
+  const navigate = useNavigate();
   const leftItems = [
     { label: "Internet Explorer", icon: explorer },
     { label: "Microsoft Word 2003", icon: Notepad },
@@ -48,7 +55,7 @@ function Start() {
 
       <div className="flex h-[430px] text-[13px]">
         <div
-          className="w-1/2 border-r border-blue-200 p-3"
+          className="flex w-1/2 flex-col border-r border-blue-200 p-3"
           style={{
             backgroundImage: `linear-gradient(rgba(255,255,255,0.96), rgba(255,255,255,0.96)), url(${landscape})`,
             backgroundSize: "cover",
@@ -64,12 +71,12 @@ function Start() {
             ))}
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-blue-100 pt-2 font-medium">
+          <div className="mt-auto flex items-center justify-between border-t border-blue-100 pt-2">
             <div className="flex items-center gap-2">
-              <img src={Folder} alt="All Programs" className="h-5 w-5 rounded-sm object-cover" />
-              <span>All Programs</span>
+
+              <span className="font-medium">All Programs</span>
             </div>
-            <span>{">"}</span>
+            <img src={GreenLogo} alt="Open All Programs" className="h-4 w-4 object-contain" />
           </div>
         </div>
 
@@ -86,21 +93,30 @@ function Start() {
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t border-blue-300 bg-gradient-to-r from-blue-900 to-blue-700 p-2 text-white">
+        
+        
+        
+        
         <button
           type="button"
-          className="flex items-center gap-2 rounded border border-blue-300 bg-blue-800 px-3 py-1 text-sm"
+          onClick={async () => {
+            try {
+              await logout();
+              navigate("/");
+            } catch (error) {
+              console.error("Logout failed:", error);
+              navigate("/");
+            }
+          }}
+          className="flex items-center text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md"
         >
-          <img src={Notepad} alt="Log Off" className="h-4 w-4 object-cover" />
-          <span>Log Off</span>
+          <img src={LogOff} alt="Log off" className="mr-2 h-6 w-6 pointer-events-none" />
+          <span>Logout</span>
         </button>
 
-        <button
-          type="button"
-          className="flex items-center gap-2 rounded border border-orange-300 bg-orange-500 px-3 py-1 text-sm"
-        >
-          <img src={PC} alt="Turn Off Computer" className="h-4 w-4 object-cover" />
-          <span>Turn Off Computer</span>
-        </button>
+
+
+      
       </div>
     </div>
   );

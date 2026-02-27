@@ -53,12 +53,10 @@ function Login() {
 
 
       {/* Footer (updated) */}
-      <div className="h-[120px] w-full bg-[#0d5fb7] flex justify-between items-end px-6 md:px-10 py-4 text-white">
-        <div className="flex items-center gap-3">
-          <img src={PowerOff} alt="PowerOff" className="w-6 h-6 object-contain" />
-          <div className="text-sm md:text-base">Turn off Computer</div>
-        </div>
-
+      <div className="h-[120px] w-full bg-[#0d5fb7] flex justify-center items-end px-6 md:px-10 py-4 text-white">
+        
+        
+       
         <div className="text-[11px] md:text-sm text-right leading-snug max-w-[360px]">
           <p>After you log on, you can add and change accounts.</p>
           <p>Just go to Control Panel and click User Accounts.</p>

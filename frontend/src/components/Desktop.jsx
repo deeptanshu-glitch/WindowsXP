@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { logout } from "../api/auth.js";
+
 
 import landscape from "../assets/Landscape.png";
 import WindowsLogo from "../assets/WindowsLogo.jpeg";
@@ -99,21 +99,7 @@ function App() {
 
       {/* ================= TASKBAR ================= */}
       <div className="fixed bottom-0 w-full h-12 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 flex items-center px-2 shadow-inner">
-        <button
-          onClick={async () => {
-            try {
-              await logout();
-              navigate("/");
-            } catch (error) {
-              console.error("Logout failed:", error);
-              navigate("/");
-            }
-          }}
-          className="flex items-center bg-red-600 hover:bg-red-700 text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md"
-        >
-          <img src={WindowsLogo} className="w-6 h-6 mr-2 pointer-events-none" />
-          <span>Logout</span>
-        </button>
+    
         <button
           type="button"
           onClick={() => setShowStart((prev) => !prev)}
@@ -129,10 +115,7 @@ function App() {
             <span>Paint</span>
           </div>
 
-          <div className="flex items-center bg-blue-500 text-white px-3 py-1 rounded-md">
-            <img src={WindowsLogo} className="w-5 h-5 mr-2 pointer-events-none" />
-            <span>Hash Player</span>
-          </div>
+       
         </div>
       </div>
     </>
