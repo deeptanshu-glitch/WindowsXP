@@ -1,7 +1,7 @@
 import express from "express"
 import cors from "cors"
 import cookieParser from "cookie-parser"
-
+import fileRoutes from "./routes/fileRoutes.js";
 
 
 const app = express()
@@ -22,6 +22,6 @@ app.use(cookieParser())
 import userRouter from "./routes/user.routes.js"
 
 app.use("/api/v1/users", userRouter)     //   ../api/v1/users/register
-
+app.use("/api/files", fileRoutes);
 
 export default app
