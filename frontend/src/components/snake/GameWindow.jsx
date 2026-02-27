@@ -2,15 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 const GAME_URL = "https://googlesnake.org/snake/";
 
-function GameWindow({ onClose }) {
+function GameWindow({ onClose, isEmbedded = false }) {
   const [status, setStatus] = useState("loading");
-  const [isMinimized, setIsMinimized] = useState(false);
-  const [isMaximized, setIsMaximized] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [position, setPosition] = useState({ x: 120, y: 70 });
-  const [size, setSize] = useState({ width: 980, height: 560 });
-  const dragOffsetRef = useRef({ x: 0, y: 0 });
-  const restoreRef = useRef({ position: { x: 120, y: 70 }, size: { width: 980, height: 560 } });
+  const iframeRef = useRef(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -20,121 +14,78 @@ function GameWindow({ onClose }) {
     return () => clearTimeout(timer);
   }, [status]);
 
-  useEffect(() => {
-    if (!isDragging) return undefined;
-
-    const handleMove = (event) => {
-      if (isMaximized) return;
-      setPosition({
-        x: Math.max(0, event.clientX - dragOffsetRef.current.x),
-        y: Math.max(0, event.clientY - dragOffsetRef.current.y),
-      });
-    };
-
-    const handleUp = () => setIsDragging(false);
-
-    window.addEventListener("mousemove", handleMove);
-    window.addEventListener("mouseup", handleUp);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("mouseup", handleUp);
-    };
-  }, [isDragging, isMaximized]);
-
-  const startDrag = (event) => {
-    if (isMaximized) return;
-    dragOffsetRef.current = {
-      x: event.clientX - position.x,
-      y: event.clientY - position.y,
-    };
-    setIsDragging(true);
-  };
-
-  const toggleMaximize = () => {
-    if (isMaximized) {
-      setPosition(restoreRef.current.position);
-      setSize(restoreRef.current.size);
-      setIsMaximized(false);
-      return;
-    }
-
-    restoreRef.current = { position, size };
-    setPosition({ x: 8, y: 8 });
-    setSize({ width: window.innerWidth - 16, height: window.innerHeight - 64 });
-    setIsMaximized(true);
-  };
-
-  const minimizeWindow = () => {
-    if (!isMaximized) {
-      restoreRef.current = { position, size };
-    }
-    setIsMinimized(true);
-  };
-
-  const restoreWindow = () => {
-    setIsMinimized(false);
-  };
-
-  if (isMinimized) {
+  if (isEmbedded) {
     return (
-      <button
-        type="button"
-        onClick={restoreWindow}
-        className="fixed bottom-14 left-56 z-[60] flex items-center gap-2 rounded border border-blue-800 bg-blue-700 px-3 py-1 text-sm text-white shadow-lg"
-      >
-        <span className="font-semibold">Snake</span>
-      </button>
+      <div className="w-full h-full flex flex-col bg-[#c0c0c0]">
+        {status === "error" && (
+          <div className="px-4 py-5 text-center text-gray-700 flex flex-col items-center justify-center h-full">
+            <p className="mb-2">Cannot embed this game here.</p>
+            <a
+              href={GAME_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-blue-600 underline"
+            >
+              Open in new tab
+            </a>
+          </div>
+        )}
+
+        {status !== "error" && (
+          <iframe
+            ref={iframeRef}
+            title="Snake Game"
+            src={GAME_URL}
+            className="w-full h-full border-0"
+            onLoad={() => setStatus("success")}
+            allow="clipboard-read; clipboard-write; fullscreen"
+          />
+        )}
+      </div>
     );
   }
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/20">
-      <div
-        className="absolute overflow-hidden rounded-md border border-blue-900 bg-black shadow-2xl"
-        style={{ left: position.x, top: position.y, width: size.width, height: size.height }}
-      >
-        <div
-          onMouseDown={startDrag}
-          className="flex cursor-move items-center justify-between bg-gradient-to-r from-blue-900 via-blue-700 to-blue-500 px-3 py-2 text-white"
-        >
-          <span className="font-semibold">Google Snake</span>
+      <div className="absolute overflow-hidden rounded-md" style={{
+        left: 120, top: 70, width: 980, height: 560,
+        backgroundImage: "linear-gradient(to b, #c0c0c0, #c0c0c0)",
+        border: "2px solid #c0c0c0",
+        boxShadow: "inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080",
+      }}>
+        <div className="flex cursor-move items-center justify-between px-3 py-2 text-white" style={{
+          backgroundImage: "linear-gradient(to right, #000080, #1084d7)",
+          height: "20px",
+        }}>
+          <span className="font-semibold text-xs">Google Snake</span>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={minimizeWindow}
-              className="rounded bg-blue-600 px-2 py-0.5 text-sm font-bold hover:bg-blue-500"
-              aria-label="Minimize"
-            >
-              _
-            </button>
-            <button
-              type="button"
-              onClick={toggleMaximize}
-              className="rounded bg-blue-600 px-2 py-0.5 text-sm font-bold hover:bg-blue-500"
-              aria-label={isMaximized ? "Restore" : "Maximize"}
-            >
-              {isMaximized ? "[]" : "[ ]"}
-            </button>
-            <button
-              type="button"
               onClick={onClose}
-              className="rounded bg-red-600 px-2 py-0.5 text-sm font-bold hover:bg-red-700"
+              className="rounded text-sm font-bold"
+              style={{
+                backgroundImage: "linear-gradient(to bottom, #dfdfdf, #808080)",
+                border: "2px solid #dfdfdf",
+                borderRightColor: "#404040",
+                borderBottomColor: "#404040",
+                color: "#000",
+                padding: "2px 6px",
+              }}
               aria-label="Close"
             >
-              X
+              ×
             </button>
           </div>
         </div>
 
         {status === "error" && (
-          <div className="px-4 py-5 text-center text-white">
-            <p>Cannot embed this game here.</p>
+          <div className="px-4 py-5 text-center text-gray-700 flex flex-col items-center justify-center h-full">
+            <p className="mb-2">Cannot embed this game here.</p>
             <a
               href={GAME_URL}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 inline-block underline"
+              className="text-blue-600 underline"
             >
               Open in new tab
             </a>
@@ -142,10 +93,11 @@ function GameWindow({ onClose }) {
         )}
 
         <iframe
+          ref={iframeRef}
           title="Snake Game"
           src={GAME_URL}
           className={`w-full ${status !== "success" ? "hidden" : ""}`}
-          style={{ height: "calc(100% - 40px)" }}
+          style={{ height: "calc(100% - 20px)" }}
           onLoad={() => setStatus("success")}
           allow="clipboard-read; clipboard-write; fullscreen"
         />
