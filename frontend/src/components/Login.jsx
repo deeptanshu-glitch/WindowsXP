@@ -1,10 +1,13 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import Logo from "../assets/Logo.jpeg";
 import PowerOff from "../assets/PowerOff.png"; // adjust file name/path if different
 import { RiAdminFill } from "react-icons/ri";
 import { FaUser } from "react-icons/fa";
 
 function Login() {
+  const navigate = useNavigate();
+
   return (
     <div className="h-screen w-full flex flex-col bg-[#3c8ad6]">
       {/* Top strip */}
@@ -29,12 +32,18 @@ function Login() {
 
           {/* Users */}
           <div className="flex flex-col gap-4">
-            <button className="flex items-center gap-3 bg-white/20 hover:bg-white/30 text-white px-4 py-3 rounded-md min-w-[220px] transition">
+            <button
+              onClick={() => navigate("/user")}
+              className="flex items-center gap-3 bg-white/20 hover:bg-white/30 text-white px-4 py-3 rounded-md min-w-[220px] transition"
+            >
               <RiAdminFill className="text-2xl" />
               <span className="text-base font-medium">Administrator</span>
             </button>
 
-            <button className="flex items-center gap-3 bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-md min-w-[220px] transition">
+            <button
+              onClick={() => navigate("/desktop")}
+              className="flex items-center gap-3 bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-md min-w-[220px] transition"
+            >
               <FaUser className="text-xl" />
               <span className="text-base font-medium">Guest</span>
             </button>
