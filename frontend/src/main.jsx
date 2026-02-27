@@ -7,6 +7,7 @@ import Login from "./components/Login.jsx"
 import User from "./components/User.jsx"
 import Desktop from "./components/Desktop.jsx";
 import Register from "./components/Register.jsx";
+import FileManager from "./components/FileManager.jsx";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/user" element={<User />} />
         <Route path="/desktop" element={<Desktop />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/fileManager" element={<FileManager />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>
