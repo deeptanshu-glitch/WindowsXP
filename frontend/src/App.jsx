@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+
 import './App.css'
-import landscape from "../public/Landscape.png";
-import WindowsLogo from "../public/WindowsLogo.jpeg";
-import Paint from  "../public/Paint.png";
-import Pc from "../public/Pc.jpeg";
-import Folder from "../public/Folder.jpeg";
-import Explorer from "../public/explorer.png";
-import Notepad from "../public/Notepad.png";
+import landscape from "./assets/Landscape.png";
+import WindowsLogo from "./assets/WindowsLogo.jpeg";
+import Paint from  "./assets/Paint.png";
+import Pc from "./assets/Pc.jpeg";
+import Folder from "./assets/Folder.jpeg";
+import Explorer from "./assets/explorer.png";
+import Notepad from "./assets/Notepad.png";
 
 
 

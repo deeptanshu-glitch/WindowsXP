@@ -110,14 +110,7 @@ function Login() {
 
             {message && <p className="mt-3 text-sm">{message}</p>}
 
-            <div className="mt-4 flex items-center gap-3 text-sm opacity-90">
-              <RiAdminFill />
-              <span>Administrator</span>
-            </div>
-            <div className="mt-2 flex items-center gap-3 text-sm opacity-90">
-              <FaUser />
-              <span>Guest</span>
-            </div>
+         
           </form>
         </div>
       </div>
