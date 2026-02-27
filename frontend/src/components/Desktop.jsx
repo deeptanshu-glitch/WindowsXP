@@ -5,12 +5,13 @@ import { logout } from "../api/auth.js";
 import landscape from "../assets/Landscape.png";
 import WindowsLogo from "../assets/WindowsLogo.jpeg";
 import Paint from "../assets/Paint.png"
-import Snake from "../assets/Snake.png"
+import SnakeIcon from "../assets/Snake.png"
 import Pc from "../assets/Pc.jpeg";
 import Folder from "../assets/Folder.jpeg";
 import Explorer from "../assets/explorer.png";
 import Notepad from "../assets/Notepad.png";
 import Start from "./Start.jsx";
+import SnakeWindow from "./snake/Snake.jsx";
 
 const ICON_X = 24;
 const ICON_TOP = 20;
@@ -24,7 +25,6 @@ function App() {
   const [showStart, setShowStart] = useState(false);
   const [showSnake, setShowSnake] = useState(false);
   const offset = useRef({ x: 0, y: 0 });
-  const snakeUrl = "https://stackblitz.com/edit/vitejs-vite-1r5gbl1g?embed=1&file=package.json";
 
   const handleMouseDown = (index, e) => {
     const rect = dragRefs.current[index].getBoundingClientRect();
@@ -49,7 +49,7 @@ function App() {
     { img: Folder, label: "My Folder" },
     { img: Explorer, label: "Internet Explorer" },
     { img: Notepad, label: "Notepad" },
-    { img: Snake, label: "Snake", onClick: () => setShowSnake(true) },
+    { img: SnakeIcon, label: "Snake", onClick: () => setShowSnake(true) },
   ];
 
   return (
@@ -89,28 +89,7 @@ function App() {
         ))}
       </div>
 
-      {showSnake && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/35 p-4">
-          <div className="w-full max-w-6xl overflow-hidden rounded-md border border-blue-900 bg-white shadow-2xl">
-            <div className="flex items-center justify-between bg-gradient-to-r from-blue-900 via-blue-700 to-blue-500 px-3 py-2 text-white">
-              <span className="font-semibold">Snake Game</span>
-              <button
-                type="button"
-                onClick={() => setShowSnake(false)}
-                className="rounded bg-red-600 px-2 py-0.5 text-sm font-bold hover:bg-red-700"
-              >
-                X
-              </button>
-            </div>
-            <iframe
-              title="Snake Game"
-              src={snakeUrl}
-              className="h-[75vh] w-full"
-              allow="clipboard-read; clipboard-write; fullscreen"
-            />
-          </div>
-        </div>
-      )}
+      {showSnake && <SnakeWindow onClose={() => setShowSnake(false)} />}
 
       {showStart && (
         <div className="fixed bottom-12 left-2 z-50">
