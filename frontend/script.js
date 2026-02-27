@@ -1,4 +1,4 @@
-window.onload => () {
+/*window.onload => () {
     let box = document.getElementById("box");
 
 let offsetX = 0, offsetY = 0, isDragging = false;
@@ -19,4 +19,4 @@ document.addEventListener("mousemove", (e) => {
 document.addEventListener("mouseup", () => {
   isDragging = false;
 });
-}
+}*/
