@@ -36,4 +36,4 @@ const FileSchema = new mongoose.Schema({
   timestamps: true
 });
 
-module.exports = mongoose.model("File", FileSchema);
+export const File = mongoose.model("File", FileSchema)
