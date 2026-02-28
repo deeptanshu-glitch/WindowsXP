@@ -5,7 +5,7 @@ import landscape from "../assets/Landscape.png";
 import WindowsLogo from "../assets/WindowsLogo.jpeg";
 import Paint from "../assets/Paint.png"
 import SnakeIcon from "../assets/Snake.png"
-import Pc from "../assets/Pc.jpeg";
+import Pc from "../assets/PC.jpeg";
 import Folder from "../assets/Folder.jpeg";
 import Explorer from "../assets/explorer.png";
 import NotepadIcon from "../assets/Notepad.png";
