@@ -7,7 +7,7 @@ import fileRoutes from "./routes/fileRoutes.js";
 const app = express()
 
 app.use(cors({
-  origin: ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176"],
+  origin: ["https://winxp-inky.vercel.app","http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176"],
   credentials: true
 }))
 
@@ -49,6 +49,6 @@ app.get("/api/auth/me", async (req, res) => {
 
 app.use("/api/files", fileRoutes);
 app.use("/api", chatRouter);             //   POST /api/chat for Clippy
-//app.use("/api", uploadRoutes);
-
-export default app
+//app.use("/api", uploadRoute)
+// 
+module.exports = app
