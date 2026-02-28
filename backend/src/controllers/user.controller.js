@@ -70,6 +70,19 @@ const loginUser = asyncHandler( async(req, res) => {
     }
 
     const {accessToken, refreshToken} = await generateAccessAndRefreshToken(user._id)
+    
+    const token = jwt.sign(
+    { id: user._id },
+    process.env.ACCESS_TOKEN_SECRET,
+    { expiresIn: "1d" }
+  );
+
+  // 3️⃣ Set cookie HERE 👇
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "none"
+  });
 
     const loggedInUser = await User.findById(user._id).select("-passwordHash -refreshToken")
 
