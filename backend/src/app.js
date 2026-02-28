@@ -20,6 +20,7 @@ app.use(cookieParser())
 
 
 import userRouter from "./routes/user.routes.js"
+import chatRouter from "./routes/chat.routes.js"
 
 app.use("/api/v1/users", userRouter)     //   ../api/v1/users/register
 
@@ -47,5 +48,7 @@ app.get("/api/auth/me", async (req, res) => {
 });
 
 app.use("/api/files", fileRoutes);
+app.use("/api", chatRouter);             //   POST /api/chat for Clippy
+app.use("/api", uploadRoutes);
 
 export default app

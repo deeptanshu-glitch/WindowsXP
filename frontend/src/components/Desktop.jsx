@@ -14,6 +14,7 @@ import SnakeWindow from "./snake/Snake.jsx";
 import XPWindow from "./XPWindow.jsx";
 import FileManager from "./FileManager.jsx";
 import NotepadApp from "./Notepad.jsx";
+import InternetExplorer from "./InternetExplorer.jsx";
 
 const ICON_X = 24;
 const ICON_TOP = 20;
@@ -118,6 +119,7 @@ function App() {
     { img: Explorer, label: "Internet Explorer", action: () => openWindow("explorer") },
     { img: NotepadIcon, label: "Notepad", action: () => openWindow("notepad") },
     { img: SnakeIcon, label: "Snake", action: () => openWindow("snake") },
+    { img: null, label: "Clippy", action: () => navigate("/clippy"), isClippy: true },
   ];
 
   return (
@@ -145,11 +147,20 @@ function App() {
             }}
           >
             <div className="flex flex-col items-center text-white p-2 rounded">
-              <img
-                src={icon.img}
-                className="w-12 h-12 pointer-events-none"
-                draggable={false}
-              />
+              {icon.isClippy ? (
+                <div className="w-12 h-12 flex items-center justify-center pointer-events-none" aria-hidden>
+                  <svg viewBox="0 0 100 120" className="w-10 h-10" fill="#c0c0c0" stroke="#808080" strokeWidth="1.5">
+                    <path d="M 65 15 C 40 15 18 40 18 68 C 18 98 42 118 65 118 C 88 118 108 95 108 68 C 108 45 90 25 68 25 C 50 25 35 38 35 55 C 35 72 48 85 65 85 C 78 85 88 76 88 62 L 88 58 L 62 58 L 62 62 C 62 74 54 82 65 82 C 76 82 85 72 85 55 C 85 35 68 12 65 12 C 45 12 22 35 22 68 C 22 105 48 128 65 128 C 95 128 120 100 120 68 C 120 35 92 5 65 5 L 65 15 Z" />
+                    <ellipse cx="58" cy="58" rx="5" ry="6" fill="#222" />
+                  </svg>
+                </div>
+              ) : (
+                <img
+                  src={icon.img}
+                  className="w-12 h-12 pointer-events-none"
+                  draggable={false}
+                />
+              )}
               <span className="text-xs mt-1 text-center leading-tight"
               style={{fontFamily:"Tahoma",
                        textShadow: "1px 1px 2px rgba(0,0,0,0.8)"

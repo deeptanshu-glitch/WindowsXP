@@ -11,6 +11,7 @@ import FileManager from "./components/FileManager.jsx";
 import ProtectedRoute from "./protected/ProtectedRoute.jsx";
 
 
+import Clippy from "./components/Clippy.jsx";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -19,6 +20,8 @@ createRoot(document.getElementById('root')).render(
         <Route path="/" element={<Login />} />
         <Route path="/user" element={<User />} />
         {/* <Route path="/desktop" element={<Desktop />} /> */}
+        <Route path="/desktop" element={<Desktop />} />
+        <Route path="/clippy" element={<Clippy />} />
         <Route path="/register" element={<Register />} />
         {/* <Route path="/fileManager" element={<FileManager />} /> */}
         {/* desktop and fileManager are admin‑only pages; they require a token */}
