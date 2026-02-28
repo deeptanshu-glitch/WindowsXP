@@ -27,6 +27,7 @@ function Start({ onOpenSnake }) {
   const navigate = useNavigate();
   const [showAllPrograms, setShowAllPrograms] = useState(false);
   const leftItems = [
+    { label: "Clippy", icon: HelpSupport, action: () => navigate("/clippy") },
     { label: "Internet Explorer", icon: explorer },
     { label: "Microsoft Word 2003", icon: Notepad },
     { label: "Media Player Classic", icon: MediaPlayer },
@@ -67,8 +68,15 @@ function Start({ onOpenSnake }) {
         >
           <div className="space-y-2">
             {leftItems.map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
-                <img src={item.icon} alt={item.label} className="h-5 w-5 rounded-sm object-cover" />
+              <div
+                key={item.label}
+                className={`flex items-center gap-2 ${item.action ? "cursor-pointer hover:bg-blue-100 rounded px-1 -mx-1" : ""}`}
+                onClick={item.action}
+                onKeyDown={(e) => item.action && e.key === "Enter" && item.action()}
+                role={item.action ? "button" : undefined}
+                tabIndex={item.action ? 0 : undefined}
+              >
+                <img src={item.icon} alt={item.label} className="h-5 w-5 rounded-sm object-cover shrink-0" />
                 <span className="leading-tight">{item.label}</span>
               </div>
             ))}
