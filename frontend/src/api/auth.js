@@ -1,8 +1,9 @@
 import axios from "axios";
+import API_BASE_URL from "../utils/apiConfig";
 
-// the proxy in vite.config.js will forward /api to the backend
+// Use backend URL from environment or fallback to proxy for development
 const API = axios.create({
-  baseURL: "/api/v1/users",
+  baseURL: `${API_BASE_URL}/api/v1/users`,
   withCredentials: true, // send cookies automatically
 });
 
