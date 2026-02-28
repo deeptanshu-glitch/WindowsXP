@@ -51,4 +51,4 @@ app.use("/api/files", fileRoutes);
 app.use("/api", chatRouter);             //   POST /api/chat for Clippy
 //app.use("/api", uploadRoute)
 // 
-module.exports = app
+export default app
