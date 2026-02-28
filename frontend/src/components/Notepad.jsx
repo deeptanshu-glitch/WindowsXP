@@ -1,6 +1,7 @@
 import { useState } from "react";
+import API_BASE_URL from "../utils/apiConfig";
 
-const API = "http://localhost:8000/api/files";
+const API = `${API_BASE_URL}/api/files`;
 
 export default function Notepad() {
   const [text, setText] = useState("");

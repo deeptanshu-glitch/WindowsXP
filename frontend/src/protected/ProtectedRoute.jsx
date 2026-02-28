@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import API_BASE_URL from "../utils/apiConfig";
 
 // ProtectedRoute wraps a route and optionally enforces a valid token.
 // By default (`requireAuth` is true) the user must have a valid access token
@@ -19,7 +20,7 @@ function ProtectedRoute({ children, requireAuth = true }) {
     let canceled = false;
     const checkAuth = async () => {
       try {
-        const res = await fetch("http://localhost:8000/api/auth/me", {
+        const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
           credentials: "include",
         });
         if (!canceled) {

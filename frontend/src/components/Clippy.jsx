@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import API_BASE_URL from "../utils/apiConfig";
 
 const SYSTEM_PROMPT = `You are Clippy, the friendly Microsoft Office paperclip assistant from the 1990s. You are helping a user in a Windows XP-style desktop simulator. Be warm, slightly quirky, and offer context-sensitive help. Keep replies concise (1-3 short paragraphs). Suggest helpful tips about using the desktop, Notepad, Internet Explorer, or other apps when relevant. If the user seems stuck, offer to help. Use simple language.`;
 
@@ -28,7 +29,7 @@ export default function Clippy() {
 
     try {
       // use explicit backend URL so development server proxy isn't needed
-    const API = process.env.VITE_CHAT_API || "http://localhost:8000/api/chat";
+    const API = `${API_BASE_URL}/api/chat`;
     const clientKey = process.env.VITE_GEMINI_API_KEY; // optional, for quick dev
     const res = await fetch(API, {
         method: "POST",

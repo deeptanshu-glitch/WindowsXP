@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
+import API_BASE_URL from "../utils/apiConfig";
 import "./xp.css";
 
-const API = "http://localhost:8000/api/files";
+const API = `${API_BASE_URL}/api/files`;
 const ItemTypes = { FILE: "file", FOLDER: "folder" };
 
 export default function FileManager() {
