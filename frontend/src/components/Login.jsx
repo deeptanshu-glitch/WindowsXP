@@ -1,14 +1,23 @@
-import React from "react";
+import {React, useState} from "react";
 import { useNavigate } from "react-router-dom";
 import Logo from "../assets/Logo.jpeg";
 import PowerOff from "../assets/PowerOff.png"; // adjust file name/path if different
 import { RiAdminFill } from "react-icons/ri";
 import { FaUser } from "react-icons/fa";
+import Loader from "./Loader";
 
 function Login() {
   const navigate = useNavigate();
 
+   const [loading, setLoading] = useState(true);
+
+    
+  if (loading) {
+    return <Loader onFinish={() => setLoading(false)} />;
+  }
+
   return (
+  
     <div className="h-screen w-full flex flex-col bg-[#3c8ad6]">
       {/* Top strip */}
       <div className="h-[120px] w-full bg-[#0d5fb7]" />
@@ -63,6 +72,7 @@ function Login() {
         </div>
       </div>
     </div>
+  
   );
 }
 

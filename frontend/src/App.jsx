@@ -16,7 +16,6 @@ import Login from "./components/Login.jsx";
 import User from "./components/User.jsx";
 
 
-
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path='/' element={< Login/>} >
