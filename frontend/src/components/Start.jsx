@@ -111,10 +111,14 @@ function Start({ onOpenSnake, onOpenNotepad, onOpenExplorer, onOpenPaint }) {
           onClick={async () => {
             try {
               await logout();
-              navigate("/");
+              // replace history entry so back button cannot return to a protected
+              // page, then push an empty state to clean up any cached entries
+              navigate("/", { replace: true });
+              window.history.pushState(null, "", "/");
             } catch (error) {
               console.error("Logout failed:", error);
-              navigate("/");
+              navigate("/", { replace: true });
+              window.history.pushState(null, "", "/");
             }
           }}
           className="flex items-center text-white font-semibold px-3 py-1 rounded-r-xl rounded-l-md cursor-pointer shadow-md"
