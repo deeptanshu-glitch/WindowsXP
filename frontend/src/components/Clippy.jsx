@@ -27,13 +27,17 @@ export default function Clippy() {
     setError(null);
 
     try {
-      const res = await fetch("/api/chat", {
+      // use explicit backend URL so development server proxy isn't needed
+    const API = process.env.VITE_CHAT_API || "http://localhost:8000/api/chat";
+    const clientKey = process.env.VITE_GEMINI_API_KEY; // optional, for quick dev
+    const res = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
           history: messages.slice(-10).map((m) => ({ role: m.role, content: m.text })),
           systemPrompt: SYSTEM_PROMPT,
+          ...(clientKey ? { apiKey: clientKey } : {}),
         }),
       });
 

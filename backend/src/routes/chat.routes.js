@@ -5,10 +5,14 @@ const GEMINI_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent";
 
 router.post("/chat", async (req, res) => {
-  const apiKey = process.env.GEMINI_API_KEY;
+  // prefer server-side key; fall back to client-supplied key for quick dev/testing
+  let apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey && req.body?.apiKey) {
+    apiKey = req.body.apiKey;
+  }
   if (!apiKey) {
     return res.status(500).json({
-      error: "GEMINI_API_KEY not set. Add it to your backend .env.",
+      error: "GEMINI_API_KEY not set. Add it to your backend .env (or supply via request body).",
     });
   }
 

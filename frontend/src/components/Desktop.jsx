@@ -14,6 +14,7 @@ import SnakeWindow from "./snake/Snake.jsx";
 import XPWindow from "./XPWindow.jsx";
 import FileManager from "./FileManager.jsx";
 import NotepadApp from "./Notepad.jsx";
+import GoogleIframe from "./GoogleIframe.jsx";
 import InternetExplorer from "./InternetExplorer.jsx";
 
 const ICON_X = 24;
@@ -176,7 +177,6 @@ function App() {
           if (window.minimized) return null;
           
           const commonProps = {
-            key: id,
             zIndex: window.zIndex,
             onFocus: () => bringToFront(id),
             onMinimize: () => minimizeWindow(id),
@@ -185,7 +185,7 @@ function App() {
 
           if (window.type === "snake") {
             return (
-              <XPWindow
+              <XPWindow key={id}
                 {...commonProps}
                 title="Google Snake"
                 icon={SnakeIcon}
@@ -201,7 +201,7 @@ function App() {
           
           if (window.type === "notepad") {
             return (
-              <XPWindow
+              <XPWindow key={id}
                 {...commonProps}
                 title="Notepad"
                 icon={NotepadIcon}
@@ -217,7 +217,7 @@ function App() {
 
           if (window.type === "explorer") {
             return (
-              <XPWindow
+              <XPWindow key={id}
                 {...commonProps}
                 title="Internet Explorer"
                 icon={Explorer}
@@ -226,8 +226,9 @@ function App() {
                 defaultWidth={900}
                 defaultHeight={600}
               >
-                <div className="w-full h-full p-4 bg-white flex items-center justify-center text-gray-600">
-                  <p>Internet Explorer coming soon...</p>
+                <div className="w-full h-full p-0 bg-white">
+                  {/* GoogleIframe handles framing errors and provides a fallback */}
+                  <GoogleIframe url="https://www.google.com" />
                 </div>
               </XPWindow>
             );
@@ -235,7 +236,7 @@ function App() {
 
           if (window.type === "computer") {
             return (
-              <XPWindow
+              <XPWindow key={id}
                 {...commonProps}
                 title="My Computer"
                 icon={Pc}
@@ -251,7 +252,7 @@ function App() {
 
           if (window.type === "folder") {
             return (
-              <XPWindow
+              <XPWindow key={id}
                 {...commonProps}
                 title="My Folder"
                 icon={Folder}
@@ -267,7 +268,7 @@ function App() {
 
           if (window.type === "paint") {
             return (
-              <XPWindow
+              <XPWindow key={id}
                 {...commonProps}
                 title="Paint"
                 icon={Paint}

@@ -6,12 +6,7 @@ import "./xp.css";
 const API = "http://localhost:8000/api/files";
 const ItemTypes = { FILE: "file", FOLDER: "folder" };
 
-export default function FileManager({
-  // props may be provided when wrapped by XPWindow, but are not used directly
-  style,
-  className,
-  children,
-}) {
+export default function FileManager() {
   const [files, setFiles] = useState([]);
   const [currentFolder, setCurrentFolder] = useState(null);
   const [expanded, setExpanded] = useState({});
@@ -168,11 +163,11 @@ export default function FileManager({
 
   return (
     <DndProvider backend={HTML5Backend}>
-      {/* outer container is full‑size so that XPWindow wrapper can control positioning */}
-      <div className={`w-full h-full flex flex-col ${className || ""}`} style={style}>
-        {/* internal title bar/menus remain as part of Explorer UI */}
+      <div className="xp-window">
+        {/* Title Bar */}
         <div className="xp-title">Windows Explorer</div>
 
+        {/* Menu Bar */}
         <div className="xp-menubar">
           <span>File</span>
           <span>Edit</span>
@@ -181,6 +176,7 @@ export default function FileManager({
           <span>Help</span>
         </div>
 
+        {/* Standard Toolbar */}
         <div className="xp-toolbar">
           <button className="xp-btn" onClick={goUp} disabled={!currentFolder} title="Up">↑ Up</button>
           <div className="toolbar-sep"></div>
@@ -190,12 +186,15 @@ export default function FileManager({
           <button className={`xp-btn ${viewMode === "list" ? "active" : ""}`} onClick={()=>setViewMode("list")} title="List View">List</button>
         </div>
 
+        {/* Address Bar */}
         <div className="xp-address">
           <span style={{marginRight:"4px"}}>Address:</span>
           <div className="xp-address-bar">{addressPath}</div>
         </div>
 
+        {/* Main Content */}
         <div className="xp-body">
+          {/* Sidebar - Folder Tree */}
           <div className="xp-sidebar">
             <div className="sidebar-section">
               <div style={{fontWeight:"bold",marginBottom:"8px",fontSize:"12px"}}>Folders</div>
@@ -203,6 +202,7 @@ export default function FileManager({
             </div>
           </div>
 
+          {/* Content Area */}
           <div className="xp-content-area">
             {viewMode === "icon" ? (
               <div className="xp-icon-grid">
@@ -220,10 +220,12 @@ export default function FileManager({
           </div>
         </div>
 
+        {/* Status Bar */}
         <div className="xp-status">
           {files.filter(f=>String(f.parent)===String(currentFolder)).length} object(s)
         </div>
 
+        {/* Context Menu */}
         {context && (
           <div className="context-menu" style={{top:context.y,left:context.x}} onMouseLeave={()=>setContext(null)}>
             <div onClick={()=>handleContextAction("rename")}>Rename</div>
@@ -235,6 +237,7 @@ export default function FileManager({
           </div>
         )}
 
+        {/* File Editor Modal */}
         {editingFile && (
           <div className="modal-overlay">
             <div className="editor-window">
@@ -251,9 +254,7 @@ export default function FileManager({
             </div>
           </div>
         )}
-        {children}
       </div>
     </DndProvider>
   );
 }
-
