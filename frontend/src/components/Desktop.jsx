@@ -239,14 +239,7 @@ function App() {
                 defaultWidth={700}
                 defaultHeight={500}
               >
-                
-
-                <div className="w-full h-full p-4 bg-[#c0c0c0] flex flex-col gap-4">
-                  <div className="flex items-center gap-2 p-2 border border-[#dfdfdf] bg-white hover:bg-[#000080]/10 cursor-pointer rounded">
-                    <img src={Folder} className="w-8 h-8" />
-                    <span className="text-sm">Local Disk (C:)</span>
-                  </div>
-                </div>
+                <FileManager />
               </XPWindow>
             );
           }
@@ -262,9 +255,7 @@ function App() {
                 defaultWidth={700}
                 defaultHeight={500}
               >
-                <div className="w-full h-full p-4 bg-[#c0c0c0]">
-                  <p className="text-sm text-gray-700">My Folder is empty</p>
-                </div>
+                <FileManager />
               </XPWindow>
             );
           }
