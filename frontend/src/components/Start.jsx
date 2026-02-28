@@ -23,7 +23,7 @@ import AllPrograms from "./AllPrograms.jsx";
 
 
 
-function Start({ onOpenSnake }) {
+function Start({ onOpenSnake, onOpenNotepad, onOpenExplorer, onOpenPaint }) {
   const navigate = useNavigate();
   const [showAllPrograms, setShowAllPrograms] = useState(false);
   const leftItems = [
@@ -133,6 +133,18 @@ function Start({ onOpenSnake }) {
           <AllPrograms
             onOpenSnake={() => {
               onOpenSnake?.();
+              setShowAllPrograms(false);
+            }}
+            onOpenNotepad={() => {
+              onOpenNotepad?.();
+              setShowAllPrograms(false);
+            }}
+            onOpenExplorer={() => {
+              onOpenExplorer?.();
+              setShowAllPrograms(false);
+            }}
+            onOpenPaint={() => {
+              onOpenPaint?.();
               setShowAllPrograms(false);
             }}
             onClose={() => setShowAllPrograms(false)}

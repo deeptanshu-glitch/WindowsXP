@@ -3,11 +3,11 @@ import explorer from "../assets/explorer.png";
 import Snake from "../assets/Snake.png";
 import Paint from "../assets/Paint.png";
 
-function AllPrograms({ onOpenSnake, onClose }) {
+function AllPrograms({ onOpenSnake, onOpenNotepad, onOpenExplorer, onOpenPaint, onClose }) {
   const items = [
-    { label: "Notepad", icon: Notepad },
-    { label: "Explorer", icon: explorer },
-    { label: "Paint", icon: Paint },
+    { label: "Notepad", icon: Notepad, onClick: onOpenNotepad },
+    { label: "Explorer", icon: explorer, onClick: onOpenExplorer },
+    { label: "Paint", icon: Paint, onClick: onOpenPaint },
     { label: "Snake", icon: Snake, onClick: onOpenSnake },
   ];
 

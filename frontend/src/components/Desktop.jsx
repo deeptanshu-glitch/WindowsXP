@@ -8,11 +8,12 @@ import SnakeIcon from "../assets/Snake.png"
 import Pc from "../assets/Pc.jpeg";
 import Folder from "../assets/Folder.jpeg";
 import Explorer from "../assets/explorer.png";
-import Notepad from "../assets/Notepad.png";
+import NotepadIcon from "../assets/Notepad.png";
 import Start from "./Start.jsx";
 import SnakeWindow from "./snake/Snake.jsx";
 import XPWindow from "./XPWindow.jsx";
 import FileManager from "./FileManager.jsx";
+import NotepadApp from "./Notepad.jsx";
 
 const ICON_X = 24;
 const ICON_TOP = 20;
@@ -115,7 +116,7 @@ function App() {
     { img: Pc, label: "My Computer", action: () => openWindow("computer") },
     { img: Folder, label: "My Folder", action: () => openWindow("folder") },
     { img: Explorer, label: "Internet Explorer", action: () => openWindow("explorer") },
-    { img: Notepad, label: "Notepad", action: () => openWindow("notepad") },
+    { img: NotepadIcon, label: "Notepad", action: () => openWindow("notepad") },
     { img: SnakeIcon, label: "Snake", action: () => openWindow("snake") },
   ];
 
@@ -192,15 +193,13 @@ function App() {
               <XPWindow
                 {...commonProps}
                 title="Notepad"
-                icon={Notepad}
+                icon={NotepadIcon}
                 startX={100 + (Object.keys(windows).indexOf(id) * 30)}
                 startY={50 + (Object.keys(windows).indexOf(id) * 30)}
                 defaultWidth={600}
                 defaultHeight={400}
               >
-                <div className="w-full h-full p-2 bg-white">
-                  <textarea className="w-full h-full border-0 resize-none outline-none font-mono text-sm" />
-                </div>
+                <NotepadApp />
               </XPWindow>
             );
           }
@@ -216,14 +215,9 @@ function App() {
                 defaultWidth={900}
                 defaultHeight={600}
               >
-                
-
-    
-<div className="w-full h-full p-4 bg-white flex items-center justify-center text-gray-600">
- <p>Internet Explorer coming soon...</p>
- </div>
-
-  
+                <div className="w-full h-full p-4 bg-white flex items-center justify-center text-gray-600">
+                  <p>Internet Explorer coming soon...</p>
+                </div>
               </XPWindow>
             );
           }
@@ -260,6 +254,23 @@ function App() {
             );
           }
 
+          if (window.type === "paint") {
+            return (
+              <XPWindow
+                {...commonProps}
+                title="Paint"
+                icon={Paint}
+                startX={100 + (Object.keys(windows).indexOf(id) * 30)}
+                startY={50 + (Object.keys(windows).indexOf(id) * 30)}
+                defaultWidth={600}
+                defaultHeight={400}
+              >
+                <div className="w-full h-full p-4 bg-white flex items-center justify-center text-gray-600">
+                  <p>Paint coming soon...</p>
+                </div>
+              </XPWindow>
+            );
+          }
           return null;
         })}
       </div>
@@ -269,6 +280,18 @@ function App() {
           <Start
             onOpenSnake={() => {
               openWindow("snake");
+              setShowStart(false);
+            }}
+            onOpenNotepad={() => {
+              openWindow("notepad");
+              setShowStart(false);
+            }}
+            onOpenExplorer={() => {
+              openWindow("explorer");
+              setShowStart(false);
+            }}
+            onOpenPaint={() => {
+              openWindow("paint");
               setShowStart(false);
             }}
           />
@@ -308,10 +331,11 @@ style={{
             const getWindowIcon = (type) => {
               switch(type) {
                 case "snake": return SnakeIcon;
-                case "notepad": return Notepad;
+                case "notepad": return NotepadIcon;
                 case "explorer": return Explorer;
                 case "computer": return Pc;
                 case "folder": return Folder;
+                case "paint": return Paint;
                 default: return null;
               }
             };
@@ -323,6 +347,7 @@ style={{
                 case "explorer": return "Internet Explorer";
                 case "computer": return "My Computer";
                 case "folder": return "My Folder";
+                case "paint": return "Paint";
                 default: return "Window";
               }
             };
