@@ -26,6 +26,7 @@ function Start({
   onOpenPaint,
   onOpenComputer,
   onOpenFolder,
+  onOpenTerminal,
 }) {
   const navigate = useNavigate();
   const [showAllPrograms, setShowAllPrograms] = useState(false);
@@ -35,6 +36,7 @@ function Start({
     { label: "Notepad", icon: Notepad, action: onOpenNotepad },
     { label: "Paint", icon: Paint, action: onOpenPaint },
     { label: "Snake", icon: SnakeIcon, action: onOpenSnake },
+    { label: "Command Prompt", icon: Notepad, action: onOpenTerminal },
   ];
 
   const rightItems = [
@@ -156,6 +158,10 @@ function Start({
             }}
             onOpenPaint={() => {
               onOpenPaint?.();
+              setShowAllPrograms(false);
+            }}
+            onOpenTerminal={() => {
+              onOpenTerminal?.();
               setShowAllPrograms(false);
             }}
             onClose={() => setShowAllPrograms(false)}

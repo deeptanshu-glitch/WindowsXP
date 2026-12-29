@@ -83,9 +83,15 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 
 ## Phase 4 - Virtual Terminal
 
-**Status: Not started**
+**Status: Completed**
 
-Implement a parser, virtual current directory, command allowlist, history, autocomplete, and safe path resolution.
+- Virtual working directory: **Completed** - resolved against authenticated file metadata
+- Command allowlist: **Completed** - help, ls, cd, mkdir, touch, cat, pwd, rm, cp, mv, clear, history, whoami
+- Command history and arrow navigation: **Completed**
+- Tab autocomplete: **Completed** - command names and current-folder items
+- Host command isolation: **Completed** - Terminal only calls `/api/files` and `/api/auth/me`
+- Error handling: **Completed** - meaningful command and missing-path errors
+- Desktop integration: **Completed** - Start, All Programs, context menu, taskbar, and Ctrl+T
 
 ## Phase 5 - Real-Time Collaboration
 
