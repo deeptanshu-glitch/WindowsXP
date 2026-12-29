@@ -69,7 +69,17 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 
 **Status: Partial**
 
-Existing hierarchy and basic CRUD operations exist. Remaining work includes cut/copy/paste, upload/download UX, search, versions, quotas, guest storage, and complete authorization isolation.
+- Hierarchical folders and owned records: **Completed**
+- Rename, move, copy, delete: **Completed**
+- Cut/copy/paste clipboard: **Completed**
+- Upload/download: **Completed**
+- Global name search: **Completed**
+- File version history: **Completed** - edits retain the last 20 physical snapshots
+- Storage quota and usage visualization: **Completed** - 100 MB per authenticated user
+- Recycle Bin restore/permanent delete: **Completed**
+- Cycle prevention and ownership checks: **Completed**
+- Guest storage: **Pending** - guest browser storage remains separate and is not yet backed up
+- Advanced sharing and conflict-safe concurrency: **Pending**
 
 ## Phase 4 - Virtual Terminal
 

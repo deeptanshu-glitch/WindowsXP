@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { ApiError } from "../utils/ApiError.js";
 
 const BASE = path.resolve("storage");
+const STORAGE_QUOTA_BYTES = 100 * 1024 * 1024;
 const userDir = (userId) => {
   const dir = path.join(BASE, userId);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -22,8 +23,59 @@ const getOwnedParent = async (parentId, userId) => {
   return parent._id;
 };
 
+const getUsageBytes = async (userId) => {
+  const files = await File.find({ owner: userId, type: "file", deletedAt: null }).select("size path");
+  return files.reduce((total, file) => {
+    if (file.size) return total + file.size;
+    const filePath = path.join(userDir(userId), file.path);
+    try {
+      return total + (fs.existsSync(filePath) ? fs.statSync(filePath).size : 0);
+    } catch {
+      return total;
+    }
+  }, 0);
+};
+
+async function softDeleteRecursive(file, userId) {
+  await File.updateOne(
+    { _id: file._id, owner: userId },
+    { $set: { deletedAt: new Date() } }
+  );
+  const children = await File.find({ parent: file._id, owner: userId, deletedAt: null });
+  for (const child of children) {
+    await softDeleteRecursive(child, userId);
+  }
+}
+
+async function restoreRecursive(file, userId) {
+  await File.updateOne(
+    { _id: file._id, owner: userId },
+    { $set: { deletedAt: null } }
+  );
+  const children = await File.find({ parent: file._id, owner: userId, deletedAt: { $ne: null } });
+  for (const child of children) {
+    await restoreRecursive(child, userId);
+  }
+}
+
+async function permanentDeleteRecursive(file, userId) {
+  const children = await File.find({ parent: file._id, owner: userId });
+  for (const child of children) {
+    await permanentDeleteRecursive(child, userId);
+  }
+  if (file.type === "file") {
+    for (const item of [file, ...(file.versions || [])]) {
+      if (item.path) {
+        const filePath = path.join(userDir(userId), item.path);
+        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      }
+    }
+  }
+  await File.deleteOne({ _id: file._id, owner: userId });
+}
+
 export const listFiles = async (req, res) => {
-  const files = await File.find({ owner: req.user.id });
+  const files = await File.find({ owner: req.user.id, deletedAt: null });
   res.json(files);
 };
 
@@ -53,6 +105,8 @@ export const createFile = async (req, res) => {
     name,
     type: "file",
     path: filename,
+    size: 0,
+    mimeType: "text/plain",
     parent,
     owner: req.user.id
   });
@@ -72,25 +126,10 @@ export const renameItem = async (req, res) => {
   res.json(file);
 };
 
-// recursively delete a file/folder and its descendants
-async function deleteRecursive(file, userId) {
-  // find children
-  const children = await File.find({ parent: file._id, owner: userId });
-  for (const child of children) {
-    await deleteRecursive(child, userId);
-  }
-  // remove physical file if necessary
-  if (file.type === "file") {
-    const filePath = path.join(userDir(userId), file.path);
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-  }
-  await File.deleteOne({ _id: file._id });
-}
-
 export const deleteItem = async (req, res) => {
-  const file = await File.findOne({ _id: req.params.id, owner: req.user.id });
+  const file = await File.findOne({ _id: req.params.id, owner: req.user.id, deletedAt: null });
   if (!file) throw new ApiError(404, "Item not found");
-  await deleteRecursive(file, req.user.id);
+  await softDeleteRecursive(file, req.user.id);
   res.json({ message: "Deleted" });
 };
 
@@ -134,13 +173,19 @@ async function copyRecursive(item, newParent, userId, dir, isRoot) {
   if (item.type === "file") {
     // copy physical file
     newPath = Date.now() + "-copy-" + item.path;
-    fs.copyFileSync(path.join(dir, item.path), path.join(dir, newPath));
+    const sourcePath = path.join(dir, item.path);
+    if (fs.existsSync(sourcePath)) {
+      fs.copyFileSync(sourcePath, path.join(dir, newPath));
+    }
   }
 
   const created = await File.create({
     name: newName,
     type: item.type,
     path: newPath,
+    size: item.size || 0,
+    mimeType: item.mimeType,
+    versions: [],
     parent: newParent,
     owner: userId
   });
@@ -185,6 +230,98 @@ export const editFile = async (req, res) => {
     throw new ApiError(400, "Content must be a string");
   }
   const filepath = path.join(userDir(req.user.id), file.path);
+  if (fs.existsSync(filepath)) {
+    const versionPath = `${Date.now()}-version-${file.path}`;
+    fs.copyFileSync(filepath, path.join(userDir(req.user.id), versionPath));
+    file.versions.unshift({
+      path: versionPath,
+      size: fs.statSync(filepath).size,
+      createdAt: new Date()
+    });
+    file.versions = file.versions.slice(0, 20);
+  }
   fs.writeFileSync(filepath, req.body.content);
+  file.size = Buffer.byteLength(req.body.content, "utf8");
+  await file.save();
   res.json({ message: "File saved", file });
+};
+
+export const searchFiles = async (req, res) => {
+  const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (!query) return res.json([]);
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const files = await File.find({
+    owner: req.user.id,
+    deletedAt: null,
+    name: { $regex: escaped, $options: "i" }
+  }).limit(100);
+  res.json(files);
+};
+
+export const listRecycleBin = async (req, res) => {
+  const files = await File.find({ owner: req.user.id, deletedAt: { $ne: null } });
+  res.json(files);
+};
+
+export const restoreItem = async (req, res) => {
+  const file = await File.findOne({ _id: req.params.id, owner: req.user.id, deletedAt: { $ne: null } });
+  if (!file) throw new ApiError(404, "Item not found in Recycle Bin");
+  await restoreRecursive(file, req.user.id);
+  res.json({ message: "Restored", item: file });
+};
+
+export const permanentDeleteItem = async (req, res) => {
+  const file = await File.findOne({ _id: req.params.id, owner: req.user.id });
+  if (!file) throw new ApiError(404, "Item not found");
+  await permanentDeleteRecursive(file, req.user.id);
+  res.json({ message: "Permanently deleted" });
+};
+
+export const uploadFiles = async (req, res) => {
+  const parent = await getOwnedParent(req.body.parent, req.user.id);
+  const uploaded = req.files || [];
+  if (!uploaded.length) throw new ApiError(400, "No files uploaded");
+
+  const usage = await getUsageBytes(req.user.id);
+  const incoming = uploaded.reduce((total, file) => total + file.size, 0);
+  if (usage + incoming > STORAGE_QUOTA_BYTES) {
+    throw new ApiError(413, "Storage quota exceeded");
+  }
+
+  const dir = userDir(req.user.id);
+  const created = [];
+  for (const upload of uploaded) {
+    const name = typeof upload.originalname === "string"
+      ? upload.originalname.replace(/[\\/\0]/g, "_").slice(0, 255)
+      : "uploaded-file";
+    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}-${name}`;
+    fs.writeFileSync(path.join(dir, filename), upload.buffer);
+    created.push(await File.create({
+      name,
+      type: "file",
+      path: filename,
+      size: upload.size,
+      mimeType: upload.mimetype || "application/octet-stream",
+      parent,
+      owner: req.user.id
+    }));
+  }
+  res.status(201).json(created);
+};
+
+export const getStorageUsage = async (req, res) => {
+  const used = await getUsageBytes(req.user.id);
+  res.json({
+    used,
+    quota: STORAGE_QUOTA_BYTES,
+    remaining: Math.max(0, STORAGE_QUOTA_BYTES - used),
+    usedPercent: Number(((used / STORAGE_QUOTA_BYTES) * 100).toFixed(2))
+  });
+};
+
+export const getFileVersions = async (req, res) => {
+  const file = await File.findOne({ _id: req.params.id, owner: req.user.id });
+  if (!file) throw new ApiError(404, "File not found");
+  if (file.type !== "file") throw new ApiError(400, "Not a file");
+  res.json(file.versions || []);
 };
