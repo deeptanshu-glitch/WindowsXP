@@ -119,9 +119,16 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 
 ## Phase 7 - Task Manager
 
-**Status: Not started**
+**Status: Partial**
 
-Show open applications and windows, browser-measured data, storage metrics, lifecycle, and explicit labels distinguishing measured from simulated values.
+- Running applications and open windows: **Completed** - sourced directly from desktop window state
+- Application lifecycle: **Completed** - running/minimized/active states and End Task
+- Browser performance metrics: **Completed** - Navigation Timing and Chrome heap exposure when available
+- Storage consumption: **Completed** - virtual quota and browser Storage Manager estimate
+- End-task functionality: **Completed** - closes a selected desktop window
+- Performance visualization: **Completed** - measured progress bars with source labels
+- Simulated versus measured labeling: **Completed** - no fabricated CPU/memory values
+- Live verification: **Unverified** - browser API availability varies by browser
 
 ## Phase 8 - Backend and Engineering Quality
 
