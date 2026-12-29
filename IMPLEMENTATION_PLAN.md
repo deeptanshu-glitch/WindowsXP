@@ -54,16 +54,16 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 
 ## Phase 2 - Desktop UI/UX
 
-**Status: Not started**
+**Status: Partial**
 
-- Desktop context menus
-- Persistent draggable icon positions
-- Start menu/taskbar behavior
-- Keyboard shortcuts
-- Window snapping, resizing, and focus
-- Wallpapers/themes
-- Accessibility and responsive behavior
-- Recycle Bin and restore flow
+- Desktop context menus: **Completed** - desktop right-click actions for Explorer, Notepad, arrange, and wallpaper
+- Persistent draggable icon positions: **Completed** - positions persist in local storage
+- Start menu/taskbar behavior: **Completed** - working application actions, focus/restore taskbar buttons, live clock
+- Keyboard shortcuts: **Completed** - Win, Ctrl+E, Ctrl+N, Alt+F4, Escape
+- Window snapping, resizing, and focus: **Completed** - focus z-index, maximize/restore, edge snapping, Alt+arrow snapping
+- Wallpapers/themes: **Completed** - XP, blue gradient, and local image upload persisted
+- Accessibility and responsive behavior: **In progress** - keyboard desktop icons and menu roles added; full audit pending
+- Recycle Bin and restore flow: **Pending** - real restore semantics will be wired to the virtual filesystem in Phase 3
 
 ## Phase 3 - Virtual File System
 
