@@ -24,9 +24,10 @@ function ProtectedRoute({ children, requireAuth = true }) {
           credentials: "include",
         });
         if (!canceled) {
-          setAuthenticated(res.ok);
+          const data = await res.json().catch(() => ({ authenticated: false }));
+          setAuthenticated(res.ok && data.authenticated === true);
         }
-      } catch (err) {
+      } catch {
         if (!canceled) setAuthenticated(false);
       } finally {
         if (!canceled) setLoading(false);

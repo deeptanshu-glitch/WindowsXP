@@ -32,7 +32,7 @@ function Register() {
       }
 
       // call backend using axios helper
-      const data = await signup({
+      await signup({
         username: formData.username,
         password: formData.password,
       });

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 import landscape from "../assets/Landscape.png";
@@ -15,48 +15,79 @@ import XPWindow from "./XPWindow.jsx";
 import FileManager from "./FileManager.jsx";
 import NotepadApp from "./Notepad.jsx";
 import GoogleIframe from "./GoogleIframe.jsx";
-import InternetExplorer from "./InternetExplorer.jsx";
 
 const ICON_X = 24;
 const ICON_TOP = 20;
 const ICON_GAP = 96;
 const ICON_WIDTH = 88;
+const ICON_STORAGE_KEY = "winxp.desktop.iconPositions";
+const WALLPAPER_STORAGE_KEY = "winxp.desktop.wallpaper";
+
+const loadIconPositions = () => {
+  try {
+    return JSON.parse(localStorage.getItem(ICON_STORAGE_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
 
 function App() {
    
   const navigate = useNavigate();
-  const dragRefs = useRef([]);
   const [dragging, setDragging] = useState(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [showStart, setShowStart] = useState(false);
-  const offset = useRef({ x: 0, y: 0 });
+  const [contextMenu, setContextMenu] = useState(null);
+  const [iconPositions, setIconPositions] = useState(loadIconPositions);
+  const [wallpaper, setWallpaper] = useState(() => localStorage.getItem(WALLPAPER_STORAGE_KEY) || "landscape");
+  const [clock, setClock] = useState(() => new Date());
+  const wallpaperInputRef = useRef(null);
 
   // Window management state
   const [windows, setWindows] = useState({});
-  const windowCounter = useRef(0);
-
-  const setDragRef = useCallback((index, el) => {
-    dragRefs.current[index] = el;
-  }, []);
 
   const handleMouseDown = (index, e) => {
-    const el = dragRefs.current[index];
+    const el = e.currentTarget;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    offset.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    };
+    setDragOffset({ x: e.clientX - rect.left, y: e.clientY - rect.top });
     setDragging(index);
   };
 
   const handleMouseMove = (e) => {
     if (dragging === null) return;
-    const el = dragRefs.current[dragging];
-    el.style.left = `${e.clientX - offset.current.x}px`;
-    el.style.top = `${e.clientY - offset.current.y}px`;
+    const maxX = window.innerWidth - ICON_WIDTH;
+    const maxY = window.innerHeight - 96;
+    setIconPositions((prev) => ({
+      ...prev,
+      [dragging]: {
+        left: Math.max(0, Math.min(maxX, e.clientX - dragOffset.x)),
+        top: Math.max(0, Math.min(maxY, e.clientY - dragOffset.y)),
+      },
+    }));
   };
 
-  const handleMouseUp = () => setDragging(null);
+  const handleMouseUp = () => {
+    if (dragging !== null) {
+      localStorage.setItem(ICON_STORAGE_KEY, JSON.stringify(iconPositions));
+    }
+    setDragging(null);
+  };
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(new Date()), 1000);
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setShowStart(false);
+        setContextMenu(null);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   // Window management functions
   const getMaxZ = (winMap) => {
@@ -64,7 +95,7 @@ function App() {
   };
 
   const openWindow = useCallback((type) => {
-    const id = `${type}-${++windowCounter.current}`;
+    const id = `${type}-${crypto.randomUUID()}`;
     setWindows(prev => {
       const maxZ = getMaxZ(prev);
       return {
@@ -114,6 +145,30 @@ function App() {
     });
   }, []);
 
+  useEffect(() => {
+    const handleDesktopShortcuts = (event) => {
+      if (event.altKey && event.key === "F4") {
+        const topWindow = Object.entries(windows).sort(([, a], [, b]) => b.zIndex - a.zIndex)[0];
+        if (topWindow) closeWindow(topWindow[0]);
+        event.preventDefault();
+      }
+      if (event.ctrlKey && event.key.toLowerCase() === "e") {
+        openWindow("explorer");
+        event.preventDefault();
+      }
+      if (event.ctrlKey && event.key.toLowerCase() === "n") {
+        openWindow("notepad");
+        event.preventDefault();
+      }
+      if (event.key === "Meta") {
+        setShowStart((prev) => !prev);
+        event.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", handleDesktopShortcuts);
+    return () => window.removeEventListener("keydown", handleDesktopShortcuts);
+  }, [closeWindow, openWindow, windows]);
+
   const icons = [
     { img: Pc, label: "My Computer", action: () => openWindow("computer") },
     { img: Folder, label: "My Folder", action: () => openWindow("folder") },
@@ -128,24 +183,61 @@ function App() {
       {/* ================= DESKTOP ================= */}
       <div
         className="relative h-screen bg-cover bg-center select-none"
-        style={{ backgroundImage: `url(${landscape})` }}
+        style={wallpaper === "landscape" ? { backgroundImage: `url(${landscape})` } : { background: wallpaper }}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          setContextMenu({ x: event.clientX, y: event.clientY });
+          setShowStart(false);
+        }}
+        onClick={() => setContextMenu(null)}
       >
+        <input
+          ref={wallpaperInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const value = String(reader.result);
+              setWallpaper(value);
+              try {
+                localStorage.setItem(WALLPAPER_STORAGE_KEY, value);
+              } catch {
+                localStorage.removeItem(WALLPAPER_STORAGE_KEY);
+              }
+              setContextMenu(null);
+            };
+            reader.readAsDataURL(file);
+          }}
+        />
         {icons.map((icon, i) => (
           <div
             key={i}
-            // ref={(el) => (dragRefs.current[i] = el)}
-             ref={(el) => setDragRef(i, el)}
+            data-desktop-icon={i}
             onMouseDown={(e) => handleMouseDown(i, e)}
             onDoubleClick={() => icon.action?.()}
             className="absolute cursor-pointer select-none"
             style={{
-              left: ICON_X,
-              top: ICON_TOP + i * ICON_GAP,
+              left: iconPositions[i]?.left ?? ICON_X,
+              top: iconPositions[i]?.top ?? ICON_TOP + i * ICON_GAP,
               width: ICON_WIDTH,
               WebkitTapHighlightColor: "transparent",
             }}
+            onContextMenu={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                icon.action?.();
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label={`${icon.label} desktop icon`}
           >
             <div className="flex flex-col items-center text-white p-2 rounded">
               {icon.isClippy ? (
@@ -171,6 +263,50 @@ function App() {
             </div>
           </div>
         ))}
+
+        {contextMenu && (
+          <div
+            role="menu"
+            className="fixed z-[100] w-44 border border-[#808080] bg-[#ece9d8] py-1 text-xs shadow-lg"
+            style={{ left: Math.min(contextMenu.x, window.innerWidth - 176), top: Math.min(contextMenu.y, window.innerHeight - 180) }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => openWindow("explorer")}>
+              Open Explorer
+            </button>
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => openWindow("notepad")}>
+              New Notepad
+            </button>
+            <hr className="my-1 border-t border-[#808080]" />
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => {
+              setIconPositions({});
+              localStorage.removeItem(ICON_STORAGE_KEY);
+              setContextMenu(null);
+            }}>
+              Arrange Icons
+            </button>
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => {
+              setWallpaper("landscape");
+              localStorage.removeItem(WALLPAPER_STORAGE_KEY);
+              setContextMenu(null);
+            }}>
+              Restore XP Wallpaper
+            </button>
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => {
+              setWallpaper("linear-gradient(135deg, #1f4f8b 0%, #5aa5df 55%, #cbe8ff 100%)");
+              localStorage.setItem(WALLPAPER_STORAGE_KEY, "linear-gradient(135deg, #1f4f8b 0%, #5aa5df 55%, #cbe8ff 100%)");
+              setContextMenu(null);
+            }}>
+              Blue Theme
+            </button>
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => {
+              setContextMenu(null);
+              wallpaperInputRef.current?.click();
+            }}>
+              Load Custom Wallpaper...
+            </button>
+          </div>
+        )}
 
         {/* Render all open windows */}
         {Object.entries(windows).map(([id, window]) => {
@@ -306,6 +442,14 @@ function App() {
               openWindow("paint");
               setShowStart(false);
             }}
+            onOpenComputer={() => {
+              openWindow("computer");
+              setShowStart(false);
+            }}
+            onOpenFolder={() => {
+              openWindow("folder");
+              setShowStart(false);
+            }}
           />
         </div>
       )}
@@ -375,8 +519,11 @@ style={{
                 onClick={() => {
                   if (window.minimized) {
                     restoreWindow(id);
+                  } else {
+                    bringToFront(id);
                   }
                 }}
+                aria-label={window.minimized ? `Restore ${label}` : `Focus ${label}`}
                 className="flex items-center gap-1 px-4 h-9 rounded-r-full font-bold text-sm"
                 style={{
   background: window.minimized
@@ -397,18 +544,17 @@ style={{
         </div>
 
         {/* System Tray (Date/Time placeholder) */}
-        <div className="ml-auto flex items-center px-4 h-9 text-xs text-white"
+        <div className="ml-auto flex items-center px-3 h-9 text-xs text-white"
            style={{
            background: "linear-gradient(to bottom, #2b5f9e, #1f4f8b)",
            borderLeft: "1px solid #0f2f5f",
            boxShadow: "inset 1px 0 0 #6fa8dc",
-          }}/>
-          <span>
-            {new Date().toLocaleTimeString([], { hour: '2-digit', minute:'2-digit' })}
-          </span>
-             
+          }}>
+          <time dateTime={clock.toISOString()}>
+            {clock.toLocaleTimeString([], { hour: '2-digit', minute:'2-digit' })}
+          </time>
         </div>
-      
+      </div>
     </>
   );
 }

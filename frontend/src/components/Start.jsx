@@ -1,18 +1,14 @@
 import landscape from "../assets/Landscape.png";
-import Installer from "../assets/Installer.png";
 import HelpSupport from "../assets/HelpSupport.png";
 import explorer from "../assets/explorer.png";
 import Folder from "../assets/Folder.jpeg";
-import DisplayProperty from "../assets/DisplayProperty.png";
-import ControlPanel from "../assets/ControlPanel.png";
 import Logo from "../assets/Logo.jpeg";
-import MediaPlayer from "../assets/MediaPlayer.jpeg";
 import MyMusic from "../assets/MyMusic.png";
 import MyPictures from "../assets/MyPictures.png";
 import Notepad from "../assets/Notepad.png";
 import Paint from "../assets/Paint.png";
 import PC from "../assets/PC.jpeg";
-import Run from "../assets/Run.png";
+import SnakeIcon from "../assets/Snake.png";
 import Search from "../assets/Search.png";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -23,31 +19,29 @@ import AllPrograms from "./AllPrograms.jsx";
 
 
 
-function Start({ onOpenSnake, onOpenNotepad, onOpenExplorer, onOpenPaint }) {
+function Start({
+  onOpenSnake,
+  onOpenNotepad,
+  onOpenExplorer,
+  onOpenPaint,
+  onOpenComputer,
+  onOpenFolder,
+}) {
   const navigate = useNavigate();
   const [showAllPrograms, setShowAllPrograms] = useState(false);
   const leftItems = [
     { label: "Clippy", icon: HelpSupport, action: () => navigate("/clippy") },
-    { label: "Internet Explorer", icon: explorer },
-    { label: "Microsoft Word 2003", icon: Notepad },
-    { label: "Media Player Classic", icon: MediaPlayer },
-    { label: "Font Reader", icon: Notepad },
-    { label: "Koodo Reader", icon: Notepad },
-    { label: "Photon", icon: Notepad },
-    { label: "Paint", icon: Paint },
-    { label: "Tux Windows XP", icon: Notepad },
+    { label: "Internet Explorer", icon: explorer, action: onOpenExplorer },
+    { label: "Notepad", icon: Notepad, action: onOpenNotepad },
+    { label: "Paint", icon: Paint, action: onOpenPaint },
+    { label: "Snake", icon: SnakeIcon, action: onOpenSnake },
   ];
 
   const rightItems = [
-    { label: "My Pictures", icon: MyPictures },
-    { label: "My Music", icon: MyMusic },
-    { label: "My Computer", icon: PC },
-    { label: "Control Panel", icon: ControlPanel },
-    { label: "Display Properties", icon: DisplayProperty },
-    { label: "Help and Support", icon: HelpSupport },
-    { label: "Installer", icon: Installer },
-    { label: "Search", icon: Search },
-    { label: "Run...", icon: Run },
+    { label: "My Pictures", icon: MyPictures, action: onOpenFolder },
+    { label: "My Music", icon: MyMusic, action: onOpenFolder },
+    { label: "My Computer", icon: PC, action: onOpenComputer },
+    { label: "Search", icon: Search, action: onOpenExplorer },
   ];
 
   return (
@@ -100,10 +94,15 @@ function Start({ onOpenSnake, onOpenNotepad, onOpenExplorer, onOpenPaint }) {
         <div className="w-1/2 bg-blue-50 p-3">
           <div className="space-y-2">
             {rightItems.map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
+              <button
+                type="button"
+                key={item.label}
+                className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-blue-100"
+                onClick={item.action}
+              >
                 <img src={item.icon} alt={item.label} className="h-5 w-5 rounded-sm object-cover" />
                 <span className="leading-tight">{item.label}</span>
-              </div>
+              </button>
             ))}
           </div>
         </div>

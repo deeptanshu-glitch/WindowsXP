@@ -1,6 +1,8 @@
 import File from "../models/File.model.js";
 import fs from "fs";
 import path from "path";
+import mongoose from "mongoose";
+import { ApiError } from "../utils/ApiError.js";
 
 const BASE = path.resolve("storage");
 const userDir = (userId) => {
@@ -9,41 +11,64 @@ const userDir = (userId) => {
   return dir;
 };
 
+const getOwnedParent = async (parentId, userId) => {
+  if (parentId == null || parentId === "") return null;
+  if (!mongoose.isValidObjectId(parentId)) {
+    throw new ApiError(400, "Invalid parent folder");
+  }
+  const parent = await File.findOne({ _id: parentId, owner: userId });
+  if (!parent) throw new ApiError(404, "Parent folder not found");
+  if (parent.type !== "folder") throw new ApiError(400, "Parent must be a folder");
+  return parent._id;
+};
+
 export const listFiles = async (req, res) => {
   const files = await File.find({ owner: req.user.id });
   res.json(files);
 };
 
 export const createFolder = async (req, res) => {
+  const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+  if (!name) throw new ApiError(400, "Folder name is required");
+  if (name.length > 255) throw new ApiError(400, "Folder name is too long");
+  const parent = await getOwnedParent(req.body.parent, req.user.id);
   const folder = await File.create({
-    name: req.body.name,
+    name,
     type: "folder",
-    parent: req.body.parent || null,
+    parent,
     owner: req.user.id
   });
   res.json(folder);
 };
 
 export const createFile = async (req, res) => {
+  const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+  if (!name) throw new ApiError(400, "File name is required");
+  if (name.length > 255) throw new ApiError(400, "File name is too long");
+  const parent = await getOwnedParent(req.body.parent, req.user.id);
   const dir = userDir(req.user.id);
-  const filename = Date.now() + "-" + req.body.name;
+  const filename = Date.now() + "-" + name;
   fs.writeFileSync(path.join(dir, filename), "");
   const file = await File.create({
-    name: req.body.name,
+    name,
     type: "file",
     path: filename,
-    parent: req.body.parent || null,
+    parent,
     owner: req.user.id
   });
   res.json(file);
 };
 
 export const renameItem = async (req, res) => {
+  const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+  if (!name) throw new ApiError(400, "Name is required");
+  if (name.length > 255) throw new ApiError(400, "Name is too long");
   const file = await File.findOneAndUpdate(
     { _id: req.params.id, owner: req.user.id },
-    { name: req.body.name },
+    { name },
     { new: true }
   );
+  if (!file) throw new ApiError(404, "Item not found");
   res.json(file);
 };
 
@@ -64,7 +89,7 @@ async function deleteRecursive(file, userId) {
 
 export const deleteItem = async (req, res) => {
   const file = await File.findOne({ _id: req.params.id, owner: req.user.id });
-  if (!file) return res.status(404).json({ message: "Not found" });
+  if (!file) throw new ApiError(404, "Item not found");
   await deleteRecursive(file, req.user.id);
   res.json({ message: "Deleted" });
 };
@@ -72,15 +97,17 @@ export const deleteItem = async (req, res) => {
 export const moveItem = async (req, res) => {
   // ensure user owns the file
   const fileDoc = await File.findOne({ _id: req.body.id, owner: req.user.id });
-  if (!fileDoc) return res.status(404).json({ message: "Not found" });
+  if (!fileDoc) throw new ApiError(404, "Item not found");
+  const newParent = await getOwnedParent(req.body.newParent, req.user.id);
 
   // validate new parent isn't a descendant of the file (to avoid cycles)
-  let target = null;
-  if (req.body.newParent) {
-    target = await File.findOne({ _id: req.body.newParent, owner: req.user.id });
+  let target = newParent
+    ? await File.findOne({ _id: newParent, owner: req.user.id })
+    : null;
+  if (target) {
     while (target) {
       if (String(target._id) === String(fileDoc._id)) {
-        return res.status(400).json({ message: "Cannot move a folder into its own subfolder" });
+        throw new ApiError(400, "Cannot move a folder into its own subfolder");
       }
       target = target.parent
         ? await File.findOne({ _id: target.parent, owner: req.user.id })
@@ -90,7 +117,7 @@ export const moveItem = async (req, res) => {
 
   const updated = await File.findOneAndUpdate(
     { _id: fileDoc._id, owner: req.user.id },
-    { parent: req.body.newParent || null },
+    { parent: newParent },
     { new: true }
   );
   res.json(updated);
@@ -129,9 +156,12 @@ async function copyRecursive(item, newParent, userId, dir, isRoot) {
 
 export const copyItem = async (req, res) => {
   const original = await File.findOne({ _id: req.body.id, owner: req.user.id });
-  if (!original) return res.status(404).json({ message: "Not found" });
+  if (!original) throw new ApiError(404, "Item not found");
   const dir = userDir(req.user.id);
-  const newParent = req.body.newParent || original.parent;
+  const newParent = await getOwnedParent(
+    req.body.newParent != null ? req.body.newParent : original.parent,
+    req.user.id
+  );
   const copy = await copyRecursive(original, newParent, req.user.id, dir, true);
   res.json(copy);
 };
@@ -139,19 +169,22 @@ export const copyItem = async (req, res) => {
 // serve file contents to the client
 export const downloadFile = async (req, res) => {
   const file = await File.findOne({ _id: req.params.id, owner: req.user.id });
-  if (!file) return res.status(404).json({ message: "Not found" });
-  if (file.type !== "file") return res.status(400).json({ message: "Not a file" });
+  if (!file) throw new ApiError(404, "File not found");
+  if (file.type !== "file") throw new ApiError(400, "Not a file");
   const filepath = path.join(userDir(req.user.id), file.path);
-  if (!fs.existsSync(filepath)) return res.status(404).json({ message: "File missing" });
+  if (!fs.existsSync(filepath)) throw new ApiError(404, "File missing");
   res.sendFile(filepath);
 };
 
 // update file content
 export const editFile = async (req, res) => {
   const file = await File.findOne({ _id: req.params.id, owner: req.user.id });
-  if (!file) return res.status(404).json({ message: "Not found" });
-  if (file.type !== "file") return res.status(400).json({ message: "Not a file" });
+  if (!file) throw new ApiError(404, "File not found");
+  if (file.type !== "file") throw new ApiError(400, "Not a file");
+  if (typeof req.body.content !== "string") {
+    throw new ApiError(400, "Content must be a string");
+  }
   const filepath = path.join(userDir(req.user.id), file.path);
-  fs.writeFileSync(filepath, req.body.content || "");
+  fs.writeFileSync(filepath, req.body.content);
   res.json({ message: "File saved", file });
 };

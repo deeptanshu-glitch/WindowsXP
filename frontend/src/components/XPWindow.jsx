@@ -9,15 +9,13 @@ function XPWindow({
   icon, 
   onClose, 
   onMinimize, 
-  onRestore,
   onFocus,
   children,
   defaultWidth = 800,
   defaultHeight = 600,
   startX = 100,
   startY = 100,
-  zIndex,
-  className = ""
+  zIndex
 }) {
   const [position, setPosition] = useState({ x: startX, y: startY });
   const [size, setSize] = useState({ width: defaultWidth, height: defaultHeight });
@@ -57,9 +55,45 @@ function XPWindow({
     }
   };
 
-  const handleMouseUp = () => {
+  const handleMouseUp = (event) => {
+    if (isDragging && !isMaximized) {
+      restoreRef.current = { position, size };
+      if (event.clientY <= 8) {
+        setPosition({ x: 0, y: 0 });
+        setSize({ width: window.innerWidth, height: window.innerHeight - 48 });
+        setIsMaximized(true);
+      } else if (event.clientX <= 8) {
+        setPosition({ x: 0, y: 0 });
+        setSize({ width: window.innerWidth / 2, height: window.innerHeight - 40 });
+      } else if (event.clientX >= window.innerWidth - 8) {
+        setPosition({ x: window.innerWidth / 2, y: 0 });
+        setSize({ width: window.innerWidth / 2, height: window.innerHeight - 40 });
+      }
+    }
     setIsDragging(false);
     setIsResizing(null);
+  };
+
+  const applySnap = (direction) => {
+    if (isMaximized) return;
+    restoreRef.current = { position, size };
+    if (direction === "left" || direction === "right") {
+      setPosition({ x: direction === "left" ? 0 : window.innerWidth / 2, y: 0 });
+      setSize({ width: window.innerWidth / 2, height: window.innerHeight - 40 });
+    }
+    if (direction === "maximize") {
+      setPosition({ x: 0, y: 0 });
+      setSize({ width: window.innerWidth, height: window.innerHeight - 48 });
+      setIsMaximized(true);
+    }
+  };
+
+  const handleWindowKeyDown = (event) => {
+    if (!(event.altKey && ["ArrowLeft", "ArrowRight", "ArrowUp"].includes(event.key))) return;
+    event.preventDefault();
+    if (event.key === "ArrowLeft") applySnap("left");
+    if (event.key === "ArrowRight") applySnap("right");
+    if (event.key === "ArrowUp") handleMaximize();
   };
 
   const handleMinimize = () => {
@@ -91,6 +125,8 @@ function XPWindow({
   return (
     <div
       className="fixed select-none"
+      tabIndex={-1}
+      onKeyDown={handleWindowKeyDown}
       style={{
         left: position.x,
         top: position.y,

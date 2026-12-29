@@ -32,7 +32,7 @@ export default function GoogleIframe({ url = "https://www.google.com" }) {
     setLoading(true);
     try {
       if (iframeRef.current) iframeRef.current.src = href;
-    } catch (e) {
+    } catch {
       setLoading(false);
       setError("Failed to set iframe src.");
     }
@@ -49,7 +49,7 @@ export default function GoogleIframe({ url = "https://www.google.com" }) {
           "⚠ The site cannot be displayed inside this app (cross-origin or X-Frame-Options restriction). Use 'Open in new tab'."
         );
       }
-    } catch (e) {
+    } catch {
       setError(
         "⚠ The site refused to be displayed in a frame (X-Frame-Options or cross-origin restriction). Open in a new tab instead."
       );
@@ -85,7 +85,7 @@ export default function GoogleIframe({ url = "https://www.google.com" }) {
               if (iframeRef.current) iframeRef.current.contentWindow.location.reload();
             } catch {
               // if cross-origin, reload by reassigning src
-              if (iframeRef.current) iframeRef.current.src = iframeRef.current.src;
+              if (iframeRef.current) loadUrl(address);
             }
           }}
         >
