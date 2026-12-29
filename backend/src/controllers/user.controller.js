@@ -2,7 +2,6 @@ import {asyncHandler} from "../utils/asynchandler.js"
 import {ApiError} from "../utils/ApiError.js"
 import {User} from "../models/User.model.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
-import jwt from "jsonwebtoken"
 
 
 const generateAccessAndRefreshToken = async(userId) => {
@@ -24,20 +23,28 @@ const generateAccessAndRefreshToken = async(userId) => {
 const registerUser = asyncHandler( async (req ,res) => {
     // expect plaintext password from client
     const { username, password } = req.body
+    const normalizedUsername = typeof username === "string" ? username.trim().toLowerCase() : "";
+    const normalizedPassword = typeof password === "string" ? password : "";
 
-    if([username, password].some( (field) => field?.trim() === "" )) {
+    if (!normalizedUsername || !normalizedPassword) {
         throw new ApiError(400, "username and password are required")
     }
+    if (normalizedUsername.length < 3 || normalizedUsername.length > 50) {
+        throw new ApiError(400, "username must be between 3 and 50 characters")
+    }
+    if (normalizedPassword.length < 8) {
+        throw new ApiError(400, "password must be at least 8 characters")
+    }
 
-    const existedUser = await User.findOne({ username })
+    const existedUser = await User.findOne({ username: normalizedUsername })
 
     if(existedUser){
         throw new ApiError(409, "User with username already exists")
     }
 
     const user =  await User.create({
-                        passwordHash : password,
-                        username : username.toLowerCase()
+                        passwordHash : normalizedPassword,
+                        username : normalizedUsername
                    })
     
     const createdUser = await User.findById(user._id).select( "-passwordHash -refreshToken")
@@ -52,12 +59,13 @@ const registerUser = asyncHandler( async (req ,res) => {
 
 const loginUser = asyncHandler( async(req, res) => {
     const {username, password} = req.body
+    const normalizedUsername = typeof username === "string" ? username.trim().toLowerCase() : "";
 
-    if(!username || !password){
+    if(!normalizedUsername || !password){
         throw new ApiError(400, "username and password are required")
     }
 
-    const user = await User.findOne({username}).select("+passwordHash")
+    const user = await User.findOne({username: normalizedUsername}).select("+passwordHash")
 
     if(!user){
         throw new ApiError(400, "user does not exist")
@@ -71,24 +79,12 @@ const loginUser = asyncHandler( async(req, res) => {
 
     const {accessToken, refreshToken} = await generateAccessAndRefreshToken(user._id)
     
-    const token = jwt.sign(
-    { id: user._id },
-    process.env.ACCESS_TOKEN_SECRET,
-    { expiresIn: "1d" }
-  );
-
-  // 3️⃣ Set cookie HERE 👇
-  res.cookie("token", token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none"
-  });
-
     const loggedInUser = await User.findById(user._id).select("-passwordHash -refreshToken")
 
     const options = {
         httpOnly : true,
-        secure : true
+        secure : process.env.NODE_ENV === "production",
+        sameSite : process.env.NODE_ENV === "production" ? "none" : "lax"
     }
 
     return res.status(200)

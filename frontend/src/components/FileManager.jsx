@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import API_BASE_URL from "../utils/apiConfig";
@@ -17,7 +17,7 @@ export default function FileManager() {
   const [editContent, setEditContent] = useState("");
   const [viewMode, setViewMode] = useState("icon");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const res = await fetch(API, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch files");
@@ -31,9 +31,9 @@ export default function FileManager() {
       console.error(err);
       alert("Error loading files");
     }
-  };
+  }, [currentFolder]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   const getBreadcrumbs = () => {
     const chain = [];

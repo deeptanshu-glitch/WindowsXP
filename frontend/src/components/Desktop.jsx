@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
 import landscape from "../assets/Landscape.png";
@@ -25,35 +25,27 @@ const ICON_WIDTH = 88;
 function App() {
    
   const navigate = useNavigate();
-  const dragRefs = useRef([]);
   const [dragging, setDragging] = useState(null);
   const [showStart, setShowStart] = useState(false);
-  const offset = useRef({ x: 0, y: 0 });
 
   // Window management state
   const [windows, setWindows] = useState({});
-  const windowCounter = useRef(0);
-
-  const setDragRef = useCallback((index, el) => {
-    dragRefs.current[index] = el;
-  }, []);
 
   const handleMouseDown = (index, e) => {
-    const el = dragRefs.current[index];
+    const el = e.currentTarget;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    offset.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    };
+    el.dataset.offsetX = String(e.clientX - rect.left);
+    el.dataset.offsetY = String(e.clientY - rect.top);
     setDragging(index);
   };
 
   const handleMouseMove = (e) => {
     if (dragging === null) return;
-    const el = dragRefs.current[dragging];
-    el.style.left = `${e.clientX - offset.current.x}px`;
-    el.style.top = `${e.clientY - offset.current.y}px`;
+    const el = document.querySelector(`[data-desktop-icon="${dragging}"]`);
+    if (!el) return;
+    el.style.left = `${e.clientX - Number(el.dataset.offsetX || 0)}px`;
+    el.style.top = `${e.clientY - Number(el.dataset.offsetY || 0)}px`;
   };
 
   const handleMouseUp = () => setDragging(null);
@@ -64,7 +56,7 @@ function App() {
   };
 
   const openWindow = useCallback((type) => {
-    const id = `${type}-${++windowCounter.current}`;
+    const id = `${type}-${crypto.randomUUID()}`;
     setWindows(prev => {
       const maxZ = getMaxZ(prev);
       return {
@@ -135,8 +127,7 @@ function App() {
         {icons.map((icon, i) => (
           <div
             key={i}
-            // ref={(el) => (dragRefs.current[i] = el)}
-             ref={(el) => setDragRef(i, el)}
+            data-desktop-icon={i}
             onMouseDown={(e) => handleMouseDown(i, e)}
             onDoubleClick={() => icon.action?.()}
             className="absolute cursor-pointer select-none"

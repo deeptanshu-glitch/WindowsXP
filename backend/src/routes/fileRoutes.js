@@ -4,19 +4,20 @@ import {
   listFiles, createFolder, createFile, renameItem,
   deleteItem, moveItem, copyItem, downloadFile, editFile
 } from "../controllers/fileController.js";
+import { asyncHandler } from "../utils/asynchandler.js";
 
 const router = express.Router();
 
 router.use(verifyJWT);
 
-router.get("/", listFiles);
-router.get("/download/:id", downloadFile);
-router.put("/edit/:id", editFile);
-router.post("/folder", createFolder);
-router.post("/file", createFile);
-router.put("/rename/:id", renameItem);
-router.delete("/:id", deleteItem);
-router.put("/move", moveItem);
-router.post("/copy", copyItem);
+router.get("/", asyncHandler(listFiles));
+router.get("/download/:id", asyncHandler(downloadFile));
+router.put("/edit/:id", asyncHandler(editFile));
+router.post("/folder", asyncHandler(createFolder));
+router.post("/file", asyncHandler(createFile));
+router.put("/rename/:id", asyncHandler(renameItem));
+router.delete("/:id", asyncHandler(deleteItem));
+router.put("/move", asyncHandler(moveItem));
+router.post("/copy", asyncHandler(copyItem));
 
 export default router;

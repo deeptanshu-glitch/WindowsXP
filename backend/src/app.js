@@ -2,6 +2,7 @@ import express from "express"
 import cors from "cors"
 import cookieParser from "cookie-parser"
 import fileRoutes from "./routes/fileRoutes.js";
+import { ApiError } from "./utils/ApiError.js";
 
 
 const app = express()
@@ -50,5 +51,23 @@ app.get("/api/auth/me", async (req, res) => {
 app.use("/api/files", fileRoutes);
 app.use("/api", chatRouter);             //   POST /api/chat for Clippy
 //app.use("/api", uploadRoute)
+
+app.use((req, res, next) => {
+  next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
+});
+
+app.use((err, req, res, next) => {
+  const statusCode = err instanceof ApiError
+    ? err.statusCode
+    : (err.statusCode || err.status || 500);
+  const response = {
+    success: false,
+    message: err.message || "Something went wrong",
+  };
+  if (process.env.NODE_ENV !== "production" && err.stack) {
+    response.stack = err.stack;
+  }
+  res.status(statusCode).json(response);
+});
 // 
 export default app

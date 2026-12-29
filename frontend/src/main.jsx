@@ -19,8 +19,6 @@ createRoot(document.getElementById('root')).render(
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/user" element={<User />} />
-        {/* <Route path="/desktop" element={<Desktop />} /> */}
-        <Route path="/desktop" element={<Desktop />} />
         <Route path="/clippy" element={<Clippy />} />
         <Route path="/register" element={<Register />} />
         {/* <Route path="/fileManager" element={<FileManager />} /> */}

@@ -9,15 +9,13 @@ function XPWindow({
   icon, 
   onClose, 
   onMinimize, 
-  onRestore,
   onFocus,
   children,
   defaultWidth = 800,
   defaultHeight = 600,
   startX = 100,
   startY = 100,
-  zIndex,
-  className = ""
+  zIndex
 }) {
   const [position, setPosition] = useState({ x: startX, y: startY });
   const [size, setSize] = useState({ width: defaultWidth, height: defaultHeight });

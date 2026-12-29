@@ -1,0 +1,125 @@
+# WinXP Reborn Implementation Plan
+
+## Purpose
+
+This plan tracks the ten-phase transformation of WinXP Reborn from a working prototype into a production-quality portfolio project. Status values are:
+
+- **Completed** - implemented and verified
+- **In progress** - active implementation
+- **Partial** - some functionality exists but requirements remain
+- **Not started** - no implementation yet
+- **Unverified** - written or built, but not yet exercised end to end
+
+## Phase 1 - Codebase Analysis
+
+**Status: Completed**
+
+### Repository findings
+
+| Area | Finding | Priority | Status |
+|---|---|---|---|
+| Frontend routing | [main.jsx](/C:/volume d/web/windowsXP/WindowsXP/frontend/src/main.jsx) declared `/desktop` twice, with an unprotected declaration preceding the protected declaration. | P0 | Completed |
+| Authentication | ProtectedRoute treated every HTTP 200 from `/api/auth/me` as authenticated; `/api/auth/me` can itself return `authenticated: false` with HTTP 200. | P0 | Completed |
+| Authentication cookies | Login created both an `accessToken` cookie and an unused `token` cookie; cookie flags were inconsistent. | P0 | Completed |
+| Backend errors | Controllers return ad-hoc responses and there is no central 404/error handler. | P0 | Completed - central handler and async routes added; request validation is a later phase |
+| Filesystem | User ownership is mostly checked, but parent validation, duplicate names, and invalid moves need strengthening. | P0 | In progress |
+| Filesystem deletion | Deletion is permanent and recursive rather than Recycle Bin/restore behavior. | P1 | Partial |
+| File storage | Files are stored under server disk paths while metadata is in MongoDB; no quota or versioning exists. | P1 | Partial |
+| Terminal | No virtual terminal implementation exists. | P1 | Not started |
+| Collaboration | Socket.IO and Yjs are not present. | P1 | Not started |
+| Clippy | Clippy can call Gemini, but accepts an API key from the request body and has no authorized structured tools. | P0 | Partial |
+| Task Manager | No Task Manager application exists. | P2 | Not started |
+| Tests | No unit, integration, or Playwright test suite exists. | P0 | Not started |
+| Deployment | Vite build passes; `.vite` cache was not ignored by lint and lint currently scans dependency cache content. | P1 | In progress |
+| Dependencies | Frontend and backend node_modules were missing; both lockfiles restored dependencies successfully. | P1 | Completed |
+| Security | Secrets are not hardcoded in source; `.env.example` is present, but access to real environment files must remain unchanged and uncommitted. | P0 | Partial |
+| Accessibility | Desktop icons and menus lack a complete keyboard/ARIA interaction model. | P1 | Partial |
+
+### Baseline verification
+
+- Frontend `npm run build`: **Passed** after `npm ci`
+- Frontend `npm run lint`: **Passed** after excluding generated `.vite` cache and fixing source findings
+- Backend syntax check: **Passed**
+- Backend/frontend dependency restoration: **Passed**
+- Automated tests: **Not present**
+
+### Highest-priority Phase 1 fixes
+
+1. Remove duplicate route declarations and make guest/authenticated behavior explicit.
+2. Parse `/api/auth/me` JSON rather than treating HTTP success as authentication.
+3. Centralize backend errors and 404 responses.
+4. Strengthen filesystem validation: name, parent, ownership, move cycles, and soft deletion.
+5. Add an isolated lint scope that excludes generated caches.
+6. Add backend and frontend test scripts and focused baseline tests.
+
+## Phase 2 - Desktop UI/UX
+
+**Status: Not started**
+
+- Desktop context menus
+- Persistent draggable icon positions
+- Start menu/taskbar behavior
+- Keyboard shortcuts
+- Window snapping, resizing, and focus
+- Wallpapers/themes
+- Accessibility and responsive behavior
+- Recycle Bin and restore flow
+
+## Phase 3 - Virtual File System
+
+**Status: Partial**
+
+Existing hierarchy and basic CRUD operations exist. Remaining work includes cut/copy/paste, upload/download UX, search, versions, quotas, guest storage, and complete authorization isolation.
+
+## Phase 4 - Virtual Terminal
+
+**Status: Not started**
+
+Implement a parser, virtual current directory, command allowlist, history, autocomplete, and safe path resolution.
+
+## Phase 5 - Real-Time Collaboration
+
+**Status: Not started**
+
+Add Socket.IO presence and Yjs-backed collaborative document state. Keep authentication and permissions server-authoritative.
+
+## Phase 6 - AI Clippy
+
+**Status: Partial**
+
+Existing Gemini chat exists. Remaining work requires backend-only keys, typed tool calls, confirmation for destructive tools, and owner-scoped filesystem operations.
+
+## Phase 7 - Task Manager
+
+**Status: Not started**
+
+Show open applications and windows, browser-measured data, storage metrics, lifecycle, and explicit labels distinguishing measured from simulated values.
+
+## Phase 8 - Backend and Engineering Quality
+
+**Status: Partial**
+
+- Centralized errors: in progress
+- Request validation: not started
+- Refresh/session lifecycle: not started
+- Rate limiting: not started
+- MongoDB indexes: not started
+- Docker: not started
+- Logging: not started
+
+## Phase 9 - Testing and Deployment
+
+**Status: Not started**
+
+- Unit tests
+- API integration tests
+- Playwright end-to-end tests
+- GitHub Actions
+- Performance measurement
+- Deployment setup
+
+## Phase 10 - Documentation and Resume
+
+**Status: Not started**
+
+Create README, architecture, API/database docs, interview preparation, resume points, contribution guide, and changelog.
