@@ -134,13 +134,15 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 
 **Status: Partial**
 
-- Centralized errors: in progress
-- Request validation: not started
-- Refresh/session lifecycle: not started
-- Rate limiting: not started
-- MongoDB indexes: not started
-- Docker: not started
-- Logging: not started
+- Centralized errors: **Completed** - centralized 404/error middleware and async route handling
+- Request validation: **Completed** - required-field, length, type, ownership, parent, and permission guards
+- Refresh/session lifecycle: **Completed** - refresh-token rotation and logout revocation
+- Rate limiting: **Completed** - API-wide and authentication-specific limits
+- MongoDB indexes: **Completed** - user, file ownership, hierarchy, name, and recycle-bin indexes
+- Docker: **Completed** - backend/frontend Dockerfiles and MongoDB Compose stack
+- Structured logging: **Completed** - JSON HTTP and error logs
+- CORS: **Completed** - environment-configurable origins
+- Live infrastructure verification: **Unverified** - Docker runtime and MongoDB require environment secrets
 
 ## Phase 9 - Testing and Deployment
 

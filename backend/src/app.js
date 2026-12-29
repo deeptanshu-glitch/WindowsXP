@@ -3,12 +3,25 @@ import cors from "cors"
 import cookieParser from "cookie-parser"
 import fileRoutes from "./routes/fileRoutes.js";
 import { ApiError } from "./utils/ApiError.js";
+import { requestLogger } from "./middleware/requestLogger.middleware.js";
+import { apiLimiter, authLimiter } from "./middleware/rateLimit.middleware.js";
+import { logger } from "./utils/logger.js";
 
 
 const app = express()
+app.disable("x-powered-by");
+app.use(requestLogger);
+app.use("/api", apiLimiter);
+
+const corsOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 app.use(cors({
-  origin: ["https://winxp-inky.vercel.app","http://localhost:5173","http://localhost:3000","http://localhost:3001"],
+  origin: corsOrigins.length
+    ? corsOrigins
+    : ["https://winxp-inky.vercel.app","http://localhost:5173","http://localhost:3000","http://localhost:3001"],
   credentials: true
 }))
 
@@ -19,11 +32,18 @@ app.use(express.urlencoded({extended : true, limit : "16kb"}))
 app.use(express.static("public"))
 app.use(cookieParser())
 
+app.get("/api/health", (req, res) => {
+  res.json({
+    status: "ok",
+    service: "winxp-reborn-backend",
+    timestamp: new Date().toISOString()
+  });
+});
 
 import userRouter from "./routes/user.routes.js"
 import chatRouter from "./routes/chat.routes.js"
 
-app.use("/api/v1/users", userRouter)     //   ../api/v1/users/register
+app.use("/api/v1/users", authLimiter, userRouter)     //   ../api/v1/users/register
 
 // public auth endpoint - returns authenticated:false when there is no valid token
 app.get("/api/auth/me", async (req, res) => {
@@ -67,6 +87,12 @@ app.use((err, req, res, next) => {
   if (process.env.NODE_ENV !== "production" && err.stack) {
     response.stack = err.stack;
   }
+  logger.error("Request failed", {
+    method: req.method,
+    path: req.originalUrl,
+    statusCode,
+    message: err.message
+  });
   res.status(statusCode).json(response);
 });
 // 

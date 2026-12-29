@@ -2,6 +2,7 @@ import {asyncHandler} from "../utils/asynchandler.js"
 import {ApiError} from "../utils/ApiError.js"
 import {User} from "../models/User.model.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
+import jwt from "jsonwebtoken"
 
 
 const generateAccessAndRefreshToken = async(userId) => {
@@ -111,7 +112,7 @@ const logoutUser = asyncHandler(async(req, res) => {
     const options = {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
     }
 
     return res.status(200)
@@ -120,5 +121,35 @@ const logoutUser = asyncHandler(async(req, res) => {
     .json(new ApiResponse(200, {}, "User logged out"))
 })
 
+const refreshAccessToken = asyncHandler(async(req, res) => {
+    const refreshToken = req.cookies?.refreshToken
+    if (!refreshToken) throw new ApiError(401, "Refresh token is required")
 
-export {registerUser, loginUser, logoutUser, generateAccessAndRefreshToken}
+    let decoded
+    try {
+        decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET)
+    } catch {
+        throw new ApiError(401, "Invalid or expired refresh token")
+    }
+
+    const user = await User.findById(decoded._id).select("+refreshToken")
+    if (!user || user.refreshToken !== refreshToken) {
+        throw new ApiError(401, "Refresh token has been revoked")
+    }
+
+    const tokens = await generateAccessAndRefreshToken(user._id)
+    const options = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+    }
+    const loggedInUser = await User.findById(user._id).select("-passwordHash -refreshToken")
+
+    return res.status(200)
+        .cookie("accessToken", tokens.accessToken, options)
+        .cookie("refreshToken", tokens.refreshToken, options)
+        .json(new ApiResponse(200, { user: loggedInUser, accessToken: tokens.accessToken }, "Session refreshed"))
+})
+
+
+export {registerUser, loginUser, logoutUser, refreshAccessToken, generateAccessAndRefreshToken}
