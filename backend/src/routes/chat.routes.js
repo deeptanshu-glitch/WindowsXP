@@ -17,8 +17,6 @@ const userDir = (userId) => {
   return dir;
 };
 
-router.use(verifyJWT);
-
 const toolDefinitions = [{
   name: "search_files",
   description: "Search the authenticated user's virtual filesystem by file or folder name.",
@@ -230,7 +228,7 @@ const fallbackIntent = (message) => {
   return null;
 };
 
-router.post("/chat", async (req, res) => {
+router.post("/chat", verifyJWT, async (req, res) => {
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
   if (!message) return res.status(400).json({ error: "Message is required." });
 
@@ -307,7 +305,7 @@ router.post("/chat", async (req, res) => {
   }
 });
 
-router.post("/chat/confirm", async (req, res) => {
+router.post("/chat/confirm", verifyJWT, async (req, res) => {
   const { confirmationId, approved } = req.body || {};
   const pending = pendingConfirmations.get(confirmationId);
   if (!pending) return res.status(404).json({ error: "Confirmation expired or not found." });

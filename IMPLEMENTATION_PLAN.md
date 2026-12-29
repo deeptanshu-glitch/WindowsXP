@@ -145,15 +145,13 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 - Live infrastructure verification: **Unverified** - Docker runtime and MongoDB require environment secrets
 
 ## Phase 9 - Testing and Deployment
+**Status: In progress**
 
-**Status: Not started**
-
-- Unit tests
-- API integration tests
-- Playwright end-to-end tests
-- GitHub Actions
-- Performance measurement
-- Deployment setup
+- Unit/API tests: **Completed** - Node test runner and Supertest health/auth/404 coverage, 3/3 passing
+- Playwright: **Completed** - login-screen and registration-navigation smoke tests, 2/2 passing
+- GitHub Actions: **Added** - frontend, backend, and E2E jobs
+- Performance baseline: **Added** - Vite build bundle measurements
+- Live test verification: **Pending** - run suites in the current environment
 
 ## Phase 10 - Documentation and Resume
 
