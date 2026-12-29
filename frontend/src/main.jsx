@@ -19,7 +19,14 @@ createRoot(document.getElementById('root')).render(
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/user" element={<User />} />
-        <Route path="/clippy" element={<Clippy />} />
+        <Route
+          path="/clippy"
+          element={
+            <ProtectedRoute requireAuth={true}>
+              <Clippy />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/register" element={<Register />} />
         {/* <Route path="/fileManager" element={<FileManager />} /> */}
         {/* desktop and fileManager are admin‑only pages; they require a token */}

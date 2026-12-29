@@ -69,57 +69,98 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 
 **Status: Partial**
 
-Existing hierarchy and basic CRUD operations exist. Remaining work includes cut/copy/paste, upload/download UX, search, versions, quotas, guest storage, and complete authorization isolation.
+- Hierarchical folders and owned records: **Completed**
+- Rename, move, copy, delete: **Completed**
+- Cut/copy/paste clipboard: **Completed**
+- Upload/download: **Completed**
+- Global name search: **Completed**
+- File version history: **Completed** - edits retain the last 20 physical snapshots
+- Storage quota and usage visualization: **Completed** - 100 MB per authenticated user
+- Recycle Bin restore/permanent delete: **Completed**
+- Cycle prevention and ownership checks: **Completed**
+- Guest storage: **Pending** - guest browser storage remains separate and is not yet backed up
+- Advanced sharing and conflict-safe concurrency: **Pending**
 
 ## Phase 4 - Virtual Terminal
 
-**Status: Not started**
+**Status: Completed**
 
-Implement a parser, virtual current directory, command allowlist, history, autocomplete, and safe path resolution.
+- Virtual working directory: **Completed** - resolved against authenticated file metadata
+- Command allowlist: **Completed** - help, ls, cd, mkdir, touch, cat, pwd, rm, cp, mv, clear, history, whoami
+- Command history and arrow navigation: **Completed**
+- Tab autocomplete: **Completed** - command names and current-folder items
+- Host command isolation: **Completed** - Terminal only calls `/api/files` and `/api/auth/me`
+- Error handling: **Completed** - meaningful command and missing-path errors
+- Desktop integration: **Completed** - Start, All Programs, context menu, taskbar, and Ctrl+T
 
 ## Phase 5 - Real-Time Collaboration
 
-**Status: Not started**
-
-Add Socket.IO presence and Yjs-backed collaborative document state. Keep authentication and permissions server-authoritative.
-
-## Phase 6 - AI Clippy
-
 **Status: Partial**
 
-Existing Gemini chat exists. Remaining work requires backend-only keys, typed tool calls, confirmation for destructive tools, and owner-scoped filesystem operations.
+- Socket.IO server transport: **Completed** - authenticated room joins and reconnection support
+- Yjs document state: **Completed** - server maintains CRDT state and broadcasts updates
+- Collaborative Notepad: **Completed** - Y.Text synchronization and read/write modes
+- Document sharing: **Completed** - owner can share read or write access by username
+- Active collaborators: **Completed** - presence count and usernames
+- Automatic saving: **Completed** - debounced server persistence
+- Reconnection: **Completed** - Socket.IO client reconnect plus Yjs state synchronization
+- Live integration verification: **Unverified** - requires running MongoDB and authenticated users
+
+## Phase 6 - AI Clippy
+**Status: Partial**
+
+- Backend-only Gemini key: **Completed** - frontend no longer accepts or sends API keys
+- Structured tool definitions: **Completed** - validated filesystem tool names and parameters
+- Natural-language filesystem operations: **Completed** - create folder, create text file, search, summarize, move
+- Owner isolation: **Completed** - all tools query by authenticated user
+- Destructive confirmation: **Completed** - delete requests require a five-minute server-issued confirmation
+- Limited deterministic fallback: **Completed** - basic operations remain usable when Gemini is not configured
+- Live Gemini verification: **Unverified** - requires a valid backend key and external service access
 
 ## Phase 7 - Task Manager
 
-**Status: Not started**
+**Status: Partial**
 
-Show open applications and windows, browser-measured data, storage metrics, lifecycle, and explicit labels distinguishing measured from simulated values.
+- Running applications and open windows: **Completed** - sourced directly from desktop window state
+- Application lifecycle: **Completed** - running/minimized/active states and End Task
+- Browser performance metrics: **Completed** - Navigation Timing and Chrome heap exposure when available
+- Storage consumption: **Completed** - virtual quota and browser Storage Manager estimate
+- End-task functionality: **Completed** - closes a selected desktop window
+- Performance visualization: **Completed** - measured progress bars with source labels
+- Simulated versus measured labeling: **Completed** - no fabricated CPU/memory values
+- Live verification: **Unverified** - browser API availability varies by browser
 
 ## Phase 8 - Backend and Engineering Quality
 
 **Status: Partial**
 
-- Centralized errors: in progress
-- Request validation: not started
-- Refresh/session lifecycle: not started
-- Rate limiting: not started
-- MongoDB indexes: not started
-- Docker: not started
-- Logging: not started
+- Centralized errors: **Completed** - centralized 404/error middleware and async route handling
+- Request validation: **Completed** - required-field, length, type, ownership, parent, and permission guards
+- Refresh/session lifecycle: **Completed** - refresh-token rotation and logout revocation
+- Rate limiting: **Completed** - API-wide and authentication-specific limits
+- MongoDB indexes: **Completed** - user, file ownership, hierarchy, name, and recycle-bin indexes
+- Docker: **Completed** - backend/frontend Dockerfiles and MongoDB Compose stack
+- Structured logging: **Completed** - JSON HTTP and error logs
+- CORS: **Completed** - environment-configurable origins
+- Live infrastructure verification: **Unverified** - Docker runtime and MongoDB require environment secrets
 
 ## Phase 9 - Testing and Deployment
+**Status: Completed**
 
-**Status: Not started**
-
-- Unit tests
-- API integration tests
-- Playwright end-to-end tests
-- GitHub Actions
-- Performance measurement
-- Deployment setup
+- Unit/API tests: **Completed** - Node test runner and Supertest health/auth/404 coverage, 3/3 passing
+- Playwright: **Completed** - login-screen and registration-navigation smoke tests, 2/2 passing
+- GitHub Actions: **Added** - frontend, backend, and E2E jobs
+- Performance baseline: **Added** - Vite build bundle measurements
+- Live test verification: **Completed** - backend 3/3 and Playwright 2/2 passing
 
 ## Phase 10 - Documentation and Resume
+**Status: Completed**
 
-**Status: Not started**
-
-Create README, architecture, API/database docs, interview preparation, resume points, contribution guide, and changelog.
+- Professional README: **Completed**
+- Architecture and Mermaid diagrams: **Completed**
+- API documentation: **Completed**
+- Database schema: **Completed**
+- Interview preparation: **Completed**
+- Resume points: **Completed**
+- Contributing guide: **Completed**
+- Changelog: **Completed**

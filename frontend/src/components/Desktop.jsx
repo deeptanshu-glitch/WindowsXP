@@ -15,6 +15,8 @@ import XPWindow from "./XPWindow.jsx";
 import FileManager from "./FileManager.jsx";
 import NotepadApp from "./Notepad.jsx";
 import GoogleIframe from "./GoogleIframe.jsx";
+import Terminal from "./Terminal.jsx";
+import TaskManager from "./TaskManager.jsx";
 
 const ICON_X = 24;
 const ICON_TOP = 20;
@@ -160,6 +162,14 @@ function App() {
         openWindow("notepad");
         event.preventDefault();
       }
+      if (event.ctrlKey && event.key.toLowerCase() === "t") {
+        openWindow("terminal");
+        event.preventDefault();
+      }
+      if (event.ctrlKey && event.shiftKey && event.key === "Escape") {
+        openWindow("taskmanager");
+        event.preventDefault();
+      }
       if (event.key === "Meta") {
         setShowStart((prev) => !prev);
         event.preventDefault();
@@ -175,6 +185,8 @@ function App() {
     { img: Explorer, label: "Internet Explorer", action: () => openWindow("explorer") },
     { img: NotepadIcon, label: "Notepad", action: () => openWindow("notepad") },
     { img: SnakeIcon, label: "Snake", action: () => openWindow("snake") },
+    { img: NotepadIcon, label: "Command Prompt", action: () => openWindow("terminal") },
+    { img: Pc, label: "Task Manager", action: () => openWindow("taskmanager") },
     { img: null, label: "Clippy", action: () => navigate("/clippy"), isClippy: true },
   ];
 
@@ -276,6 +288,12 @@ function App() {
             </button>
             <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => openWindow("notepad")}>
               New Notepad
+            </button>
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => openWindow("terminal")}>
+              Open Command Prompt
+            </button>
+            <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => openWindow("taskmanager")}>
+              Open Task Manager
             </button>
             <hr className="my-1 border-t border-[#808080]" />
             <button type="button" role="menuitem" className="block w-full px-3 py-1 text-left hover:bg-[#316ac5] hover:text-white" onClick={() => {
@@ -419,6 +437,41 @@ function App() {
               </XPWindow>
             );
           }
+          if (window.type === "terminal") {
+            return (
+              <XPWindow key={id}
+                {...commonProps}
+                title="Command Prompt"
+                icon={NotepadIcon}
+                startX={120 + (Object.keys(windows).indexOf(id) * 30)}
+                startY={60 + (Object.keys(windows).indexOf(id) * 30)}
+                defaultWidth={720}
+                defaultHeight={420}
+              >
+                <Terminal />
+              </XPWindow>
+            );
+          }
+          if (window.type === "taskmanager") {
+            return (
+              <XPWindow key={id}
+                {...commonProps}
+                title="Windows Task Manager"
+                icon={Pc}
+                startX={140 + (Object.keys(windows).indexOf(id) * 30)}
+                startY={70 + (Object.keys(windows).indexOf(id) * 30)}
+                defaultWidth={700}
+                defaultHeight={460}
+              >
+                <TaskManager
+                  windows={windows}
+                  onCloseWindow={closeWindow}
+                  onBringToFront={bringToFront}
+                  onRestoreWindow={restoreWindow}
+                />
+              </XPWindow>
+            );
+          }
           return null;
         })}
       </div>
@@ -448,6 +501,14 @@ function App() {
             }}
             onOpenFolder={() => {
               openWindow("folder");
+              setShowStart(false);
+            }}
+            onOpenTerminal={() => {
+              openWindow("terminal");
+              setShowStart(false);
+            }}
+            onOpenTaskManager={() => {
+              openWindow("taskmanager");
               setShowStart(false);
             }}
           />
@@ -492,6 +553,8 @@ style={{
                 case "computer": return Pc;
                 case "folder": return Folder;
                 case "paint": return Paint;
+                case "terminal": return NotepadIcon;
+                case "taskmanager": return Pc;
                 default: return null;
               }
             };
@@ -504,6 +567,8 @@ style={{
                 case "computer": return "My Computer";
                 case "folder": return "My Folder";
                 case "paint": return "Paint";
+                case "terminal": return "Command Prompt";
+                case "taskmanager": return "Windows Task Manager";
                 default: return "Window";
               }
             };

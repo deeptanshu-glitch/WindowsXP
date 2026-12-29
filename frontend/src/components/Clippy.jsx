@@ -12,6 +12,7 @@ export default function Clippy() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [pendingConfirmation, setPendingConfirmation] = useState(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -32,6 +33,7 @@ export default function Clippy() {
     const API = `${API_BASE_URL}/api/chat`;
     const res = await fetch(API, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
@@ -46,7 +48,12 @@ export default function Clippy() {
       }
 
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: "assistant", text: data.reply || data.text || "I'm not sure how to respond." }]);
+      setMessages((prev) => [...prev, {
+        role: "assistant",
+        text: data.reply || data.text || "I'm not sure how to respond.",
+        confirmation: data.confirmation || null
+      }]);
+      setPendingConfirmation(data.confirmation || null);
     } catch (err) {
       setError(err.message || "Something went wrong.");
       setMessages((prev) => [
@@ -63,6 +70,30 @@ export default function Clippy() {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
+    }
+  };
+
+  const respondToConfirmation = async (approved) => {
+    if (!pendingConfirmation) return;
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/chat/confirm`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          confirmationId: pendingConfirmation.id,
+          approved
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Confirmation failed");
+      setMessages((prev) => [...prev, { role: "assistant", text: data.reply }]);
+      setPendingConfirmation(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -144,6 +175,26 @@ export default function Clippy() {
                   }`}
                 >
                   {m.text}
+                  {m.confirmation && (
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => respondToConfirmation(true)}
+                        disabled={loading || !pendingConfirmation}
+                        className="rounded border border-red-700 bg-red-100 px-2 py-1 text-xs text-red-800"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => respondToConfirmation(false)}
+                        disabled={loading || !pendingConfirmation}
+                        className="rounded border border-gray-500 bg-gray-100 px-2 py-1 text-xs"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

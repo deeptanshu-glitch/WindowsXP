@@ -1,0 +1,26 @@
+export const logger = {
+  info(message, context = {}) {
+    console.log(JSON.stringify({
+      level: "info",
+      message,
+      timestamp: new Date().toISOString(),
+      ...context
+    }));
+  },
+  warn(message, context = {}) {
+    console.warn(JSON.stringify({
+      level: "warn",
+      message,
+      timestamp: new Date().toISOString(),
+      ...context
+    }));
+  },
+  error(message, context = {}) {
+    console.error(JSON.stringify({
+      level: "error",
+      message,
+      timestamp: new Date().toISOString(),
+      ...context
+    }));
+  }
+};

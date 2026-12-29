@@ -16,11 +16,14 @@ const userSchema = new mongoose.Schema({
     required: true
   },
   refreshToken : {
-        type : String
+        type : String,
+        select: false
   }
 }, {
   timestamps: true
 });
+
+userSchema.index({ username: 1 }, { unique: true });
 
 
 userSchema.pre("save", async function(){
