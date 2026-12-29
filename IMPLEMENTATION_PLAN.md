@@ -107,10 +107,15 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 - Live integration verification: **Unverified** - requires running MongoDB and authenticated users
 
 ## Phase 6 - AI Clippy
-
 **Status: Partial**
 
-Existing Gemini chat exists. Remaining work requires backend-only keys, typed tool calls, confirmation for destructive tools, and owner-scoped filesystem operations.
+- Backend-only Gemini key: **Completed** - frontend no longer accepts or sends API keys
+- Structured tool definitions: **Completed** - validated filesystem tool names and parameters
+- Natural-language filesystem operations: **Completed** - create folder, create text file, search, summarize, move
+- Owner isolation: **Completed** - all tools query by authenticated user
+- Destructive confirmation: **Completed** - delete requests require a five-minute server-issued confirmation
+- Limited deterministic fallback: **Completed** - basic operations remain usable when Gemini is not configured
+- Live Gemini verification: **Unverified** - requires a valid backend key and external service access
 
 ## Phase 7 - Task Manager
 
