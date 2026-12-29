@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
+import * as Y from "yjs";
 import API_BASE_URL from "../utils/apiConfig";
 
 const API = `${API_BASE_URL}/api/files`;
@@ -9,6 +11,18 @@ export default function Notepad() {
   const [showFileMenu, setShowFileMenu] = useState(false);
   const [showOpenDialog, setShowOpenDialog] = useState(false);
   const [files, setFiles] = useState([]);
+  const [collaborators, setCollaborators] = useState(0);
+  const [collaboratorNames, setCollaboratorNames] = useState([]);
+  const [permission, setPermission] = useState("write");
+  const [savedAt, setSavedAt] = useState(null);
+  const ydocRef = useRef(null);
+  const socketRef = useRef(null);
+  const applyingRemoteRef = useRef(false);
+
+  useEffect(() => () => {
+    socketRef.current?.disconnect();
+    ydocRef.current?.destroy();
+  }, []);
 
   const saveToServer = async (asNew = false) => {
     try {
@@ -32,6 +46,12 @@ export default function Notepad() {
         if (!res.ok) throw new Error("create failed");
         const data = await res.json();
         setFileId(data._id);
+        await fetch(`${API}/edit/${data._id}`, {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: text })
+        });
         alert("Saved");
       }
     } catch (e) {
@@ -52,6 +72,59 @@ export default function Notepad() {
     }
   };
 
+  const startCollaboration = async (documentId) => {
+    socketRef.current?.disconnect();
+    ydocRef.current?.destroy();
+
+    const accessRes = await fetch(`${API}/access/${documentId}`, { credentials: "include" });
+    if (!accessRes.ok) throw new Error("You do not have access to this document");
+    const access = await accessRes.json();
+    setPermission(access.permission);
+
+    const ydoc = new Y.Doc();
+    const ytext = ydoc.getText("content");
+    ydocRef.current = ydoc;
+
+    ytext.observe(() => {
+      const nextText = ytext.toString();
+      if (nextText !== text) setText(nextText);
+    });
+
+    ydoc.on("update", (update, origin) => {
+      if (origin === "remote") return;
+      socketRef.current?.emit("document:update", { update: Array.from(update) });
+    });
+
+    const socket = io(API_BASE_URL, {
+      transports: ["websocket", "polling"],
+      withCredentials: true
+    });
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      socket.emit("document:join", { documentId });
+    });
+    socket.on("document:state", ({ update, permission: roomPermission, collaborators: count, users = [] }) => {
+      applyingRemoteRef.current = true;
+      Y.applyUpdate(ydoc, Uint8Array.from(update), "remote");
+      setPermission(roomPermission);
+      setCollaborators(count);
+      setCollaboratorNames(users);
+      applyingRemoteRef.current = false;
+    });
+    socket.on("document:update", ({ update }) => {
+      applyingRemoteRef.current = true;
+      Y.applyUpdate(ydoc, Uint8Array.from(update), "remote");
+      applyingRemoteRef.current = false;
+    });
+    socket.on("document:presence", ({ collaborators: count, users = [] }) => {
+      setCollaborators(count);
+      setCollaboratorNames(users);
+    });
+    socket.on("document:saved", ({ savedAt: timestamp }) => setSavedAt(timestamp));
+    socket.on("collaboration:error", (message) => alert(message));
+  };
+
   const openFile = async (file) => {
     try {
       const contentRes = await fetch(`${API}/download/${file._id}`, {
@@ -62,6 +135,7 @@ export default function Notepad() {
       setText(content);
       setFileId(file._id);
       setShowOpenDialog(false);
+      await startCollaboration(file._id);
     } catch (e) {
       console.error(e);
       alert("Error opening file");
@@ -69,8 +143,34 @@ export default function Notepad() {
   };
 
   const newFile = () => {
+    socketRef.current?.disconnect();
+    ydocRef.current?.destroy();
+    ydocRef.current = null;
+    socketRef.current = null;
     setText("");
     setFileId(null);
+    setCollaborators(0);
+    setCollaboratorNames([]);
+    setPermission("write");
+    setSavedAt(null);
+  };
+
+  const shareDocument = async () => {
+    if (!fileId) return alert("Save the document before sharing");
+    const username = prompt("Share with username:");
+    if (!username) return;
+    const mode = window.confirm("Allow editing?\nOK = write access, Cancel = read-only")
+      ? "write"
+      : "read";
+    const res = await fetch(`${API}/share/${fileId}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, permission: mode })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return alert(data.message || "Unable to share document");
+    alert(`Shared with ${username.trim()} (${mode})`);
   };
 
   const saveText = () => {
@@ -142,6 +242,15 @@ export default function Notepad() {
             >
               Download...
             </div>
+            <div
+              className="px-3 py-1 hover:bg-blue-100 cursor-pointer"
+              onClick={() => {
+                shareDocument();
+                setShowFileMenu(false);
+              }}
+            >
+              Share...
+            </div>
           </div>
         )}
         <span className="ml-4">Edit</span>
@@ -181,11 +290,28 @@ export default function Notepad() {
         className="flex-1 p-2 outline-none resize-none"
         placeholder="Type here..."
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        readOnly={permission !== "write"}
+        onChange={(event) => {
+          const nextText = event.target.value;
+          setText(nextText);
+          const ytext = ydocRef.current?.getText("content");
+          if (ytext) {
+            ytext.delete(0, ytext.length);
+            ytext.insert(0, nextText);
+          }
+        }}
       />
 
       {/* Footer */}
       <div className="bg-gray-200 p-2 text-right space-x-2">
+        {fileId && (
+          <span className="mr-auto float-left text-xs text-gray-700">
+            {permission === "write" ? "Collaborative · " : "Read-only · "}
+            {collaborators} active
+            {collaboratorNames.length ? ` · ${collaboratorNames.join(", ")}` : ""}
+            {savedAt ? ` · Saved ${new Date(savedAt).toLocaleTimeString()}` : ""}
+          </span>
+        )}
         <button
           className="px-3 py-1 bg-gray-300 rounded"
           onClick={() => newFile()}

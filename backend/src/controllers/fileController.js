@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import mongoose from "mongoose";
 import { ApiError } from "../utils/ApiError.js";
+import { User } from "../models/User.model.js";
 
 const BASE = path.resolve("storage");
 const STORAGE_QUOTA_BYTES = 100 * 1024 * 1024;
@@ -324,4 +325,60 @@ export const getFileVersions = async (req, res) => {
   if (!file) throw new ApiError(404, "File not found");
   if (file.type !== "file") throw new ApiError(400, "Not a file");
   res.json(file.versions || []);
+};
+
+export const shareFile = async (req, res) => {
+  const file = await File.findOne({ _id: req.params.id, owner: req.user.id, deletedAt: null });
+  if (!file) throw new ApiError(404, "File not found");
+  if (file.type !== "file") throw new ApiError(400, "Only files can be shared");
+
+  const username = typeof req.body.username === "string" ? req.body.username.trim().toLowerCase() : "";
+  const permission = req.body.permission === "write" ? "write" : "read";
+  if (!username) throw new ApiError(400, "Username is required");
+  const target = await User.findOne({ username });
+  if (!target) throw new ApiError(404, "User not found");
+  if (String(target._id) === String(req.user.id)) {
+    throw new ApiError(400, "Cannot share a file with yourself");
+  }
+
+  const existing = file.sharedWith.find((item) => String(item.user) === String(target._id));
+  if (existing) {
+    existing.permission = permission;
+  } else {
+    file.sharedWith.push({ user: target._id, permission });
+  }
+  await file.save();
+  res.json({
+    sharedWith: file.sharedWith.map((item) => ({
+      user: item.user,
+      permission: item.permission
+    }))
+  });
+};
+
+export const getDocumentAccess = async (req, res) => {
+  const file = await File.findOne({
+    _id: req.params.id,
+    deletedAt: null,
+    $or: [
+      { owner: req.user.id },
+      { "sharedWith.user": req.user.id }
+    ]
+  }).populate("sharedWith.user", "username");
+  if (!file) throw new ApiError(404, "Document not found");
+  let permission = "read";
+  if (String(file.owner) === String(req.user.id)) {
+    permission = "write";
+  } else {
+    const entry = file.sharedWith.find((item) => String(item.user._id) === String(req.user.id));
+    permission = entry?.permission || "read";
+  }
+  res.json({
+    documentId: file._id,
+    permission,
+    sharedWith: file.sharedWith.map((item) => ({
+      username: item.user?.username,
+      permission: item.permission
+    }))
+  });
 };

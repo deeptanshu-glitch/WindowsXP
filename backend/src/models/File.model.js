@@ -15,6 +15,10 @@ const fileSchema = new mongoose.Schema({
     size: Number,
     createdAt: { type: Date, default: Date.now }
   }],
+  sharedWith: [{
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    permission: { type: String, enum: ["read", "write"], default: "read" }
+  }],
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });

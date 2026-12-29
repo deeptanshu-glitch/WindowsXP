@@ -95,9 +95,16 @@ This plan tracks the ten-phase transformation of WinXP Reborn from a working pro
 
 ## Phase 5 - Real-Time Collaboration
 
-**Status: Not started**
+**Status: Partial**
 
-Add Socket.IO presence and Yjs-backed collaborative document state. Keep authentication and permissions server-authoritative.
+- Socket.IO server transport: **Completed** - authenticated room joins and reconnection support
+- Yjs document state: **Completed** - server maintains CRDT state and broadcasts updates
+- Collaborative Notepad: **Completed** - Y.Text synchronization and read/write modes
+- Document sharing: **Completed** - owner can share read or write access by username
+- Active collaborators: **Completed** - presence count and usernames
+- Automatic saving: **Completed** - debounced server persistence
+- Reconnection: **Completed** - Socket.IO client reconnect plus Yjs state synchronization
+- Live integration verification: **Unverified** - requires running MongoDB and authenticated users
 
 ## Phase 6 - AI Clippy
 
