@@ -1,5 +1,5 @@
 import File from "../models/File.model.js";
-import fs from "fs";
+import fs from "fs/promises";
 import path from "path";
 import mongoose from "mongoose";
 import { ApiError } from "../utils/ApiError.js";
@@ -7,10 +7,25 @@ import { User } from "../models/User.model.js";
 
 const BASE = path.resolve("storage");
 const STORAGE_QUOTA_BYTES = 100 * 1024 * 1024;
-const userDir = (userId) => {
+const userDir = async (userId) => {
   const dir = path.join(BASE, userId);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  await fs.mkdir(dir, { recursive: true });
   return dir;
+};
+
+const getDescendantIds = async (rootIds, userId, deletedAt) => {
+  const descendants = [];
+  let parents = rootIds;
+  while (parents.length) {
+    const children = await File.find({
+      parent: { $in: parents },
+      owner: userId,
+      ...(deletedAt === undefined ? {} : { deletedAt })
+    }).select("_id").lean();
+    parents = children.map((child) => child._id);
+    descendants.push(...parents);
+  }
+  return descendants;
 };
 
 const getOwnedParent = async (parentId, userId) => {
@@ -25,58 +40,59 @@ const getOwnedParent = async (parentId, userId) => {
 };
 
 const getUsageBytes = async (userId) => {
-  const files = await File.find({ owner: userId, type: "file", deletedAt: null }).select("size path");
-  return files.reduce((total, file) => {
-    if (file.size) return total + file.size;
-    const filePath = path.join(userDir(userId), file.path);
+  const files = await File.find({ owner: userId, type: "file", deletedAt: null })
+    .select("size path").lean();
+  const dir = await userDir(userId);
+  const sizes = await Promise.all(files.map(async (file) => {
+    if (file.size > 0) return file.size;
     try {
-      return total + (fs.existsSync(filePath) ? fs.statSync(filePath).size : 0);
-    } catch {
-      return total;
+      return (await fs.stat(path.join(dir, file.path))).size;
+    } catch (error) {
+      if (error.code === "ENOENT") return 0;
+      throw error;
     }
-  }, 0);
+  }));
+  return sizes.reduce((total, size) => total + size, 0);
 };
 
 async function softDeleteRecursive(file, userId) {
-  await File.updateOne(
-    { _id: file._id, owner: userId },
+  const descendants = await getDescendantIds([file._id], userId, null);
+  await File.updateMany(
+    { _id: { $in: [file._id, ...descendants] }, owner: userId, deletedAt: null },
     { $set: { deletedAt: new Date() } }
   );
-  const children = await File.find({ parent: file._id, owner: userId, deletedAt: null });
-  for (const child of children) {
-    await softDeleteRecursive(child, userId);
-  }
 }
 
 async function restoreRecursive(file, userId) {
-  await File.updateOne(
-    { _id: file._id, owner: userId },
+  const descendants = await getDescendantIds([file._id], userId, { $ne: null });
+  await File.updateMany(
+    { _id: { $in: [file._id, ...descendants] }, owner: userId, deletedAt: { $ne: null } },
     { $set: { deletedAt: null } }
   );
-  const children = await File.find({ parent: file._id, owner: userId, deletedAt: { $ne: null } });
-  for (const child of children) {
-    await restoreRecursive(child, userId);
-  }
 }
 
 async function permanentDeleteRecursive(file, userId) {
-  const children = await File.find({ parent: file._id, owner: userId });
-  for (const child of children) {
-    await permanentDeleteRecursive(child, userId);
-  }
-  if (file.type === "file") {
-    for (const item of [file, ...(file.versions || [])]) {
-      if (item.path) {
-        const filePath = path.join(userDir(userId), item.path);
-        if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-      }
+  const descendants = await getDescendantIds([file._id], userId);
+  const ids = [file._id, ...descendants];
+  const files = await File.find({ _id: { $in: ids }, owner: userId, type: "file" })
+    .select("path versions.path").lean();
+  const dir = await userDir(userId);
+  const paths = files.flatMap((item) => [
+    item.path,
+    ...(item.versions || []).map((version) => version.path)
+  ]).filter(Boolean);
+  await Promise.all(paths.map(async (filePath) => {
+    try {
+      await fs.unlink(path.join(dir, filePath));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
     }
-  }
-  await File.deleteOne({ _id: file._id, owner: userId });
+  }));
+  await File.deleteMany({ _id: { $in: ids }, owner: userId });
 }
 
 export const listFiles = async (req, res) => {
-  const files = await File.find({ owner: req.user.id, deletedAt: null });
+  const files = await File.find({ owner: req.user.id, deletedAt: null }).lean();
   res.json(files);
 };
 
@@ -99,9 +115,9 @@ export const createFile = async (req, res) => {
   if (!name) throw new ApiError(400, "File name is required");
   if (name.length > 255) throw new ApiError(400, "File name is too long");
   const parent = await getOwnedParent(req.body.parent, req.user.id);
-  const dir = userDir(req.user.id);
+  const dir = await userDir(req.user.id);
   const filename = Date.now() + "-" + name;
-  fs.writeFileSync(path.join(dir, filename), "");
+  await fs.writeFile(path.join(dir, filename), "");
   const file = await File.create({
     name,
     type: "file",
@@ -175,8 +191,10 @@ async function copyRecursive(item, newParent, userId, dir, isRoot) {
     // copy physical file
     newPath = Date.now() + "-copy-" + item.path;
     const sourcePath = path.join(dir, item.path);
-    if (fs.existsSync(sourcePath)) {
-      fs.copyFileSync(sourcePath, path.join(dir, newPath));
+    try {
+      await fs.copyFile(sourcePath, path.join(dir, newPath));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
     }
   }
 
@@ -192,7 +210,7 @@ async function copyRecursive(item, newParent, userId, dir, isRoot) {
   });
 
   // copy children recursively
-  const children = await File.find({ parent: item._id, owner: userId });
+  const children = await File.find({ parent: item._id, owner: userId }).lean();
   for (const child of children) {
     await copyRecursive(child, created._id, userId, dir, false);
   }
@@ -203,7 +221,7 @@ async function copyRecursive(item, newParent, userId, dir, isRoot) {
 export const copyItem = async (req, res) => {
   const original = await File.findOne({ _id: req.body.id, owner: req.user.id });
   if (!original) throw new ApiError(404, "Item not found");
-  const dir = userDir(req.user.id);
+  const dir = await userDir(req.user.id);
   const newParent = await getOwnedParent(
     req.body.newParent != null ? req.body.newParent : original.parent,
     req.user.id
@@ -217,8 +235,13 @@ export const downloadFile = async (req, res) => {
   const file = await File.findOne({ _id: req.params.id, owner: req.user.id });
   if (!file) throw new ApiError(404, "File not found");
   if (file.type !== "file") throw new ApiError(400, "Not a file");
-  const filepath = path.join(userDir(req.user.id), file.path);
-  if (!fs.existsSync(filepath)) throw new ApiError(404, "File missing");
+  const filepath = path.join(await userDir(req.user.id), file.path);
+  try {
+    await fs.access(filepath);
+  } catch (error) {
+    if (error.code === "ENOENT") throw new ApiError(404, "File missing");
+    throw error;
+  }
   res.sendFile(filepath);
 };
 
@@ -230,18 +253,25 @@ export const editFile = async (req, res) => {
   if (typeof req.body.content !== "string") {
     throw new ApiError(400, "Content must be a string");
   }
-  const filepath = path.join(userDir(req.user.id), file.path);
-  if (fs.existsSync(filepath)) {
+  const dir = await userDir(req.user.id);
+  const filepath = path.join(dir, file.path);
+  let currentFile;
+  try {
+    currentFile = await fs.stat(filepath);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (currentFile) {
     const versionPath = `${Date.now()}-version-${file.path}`;
-    fs.copyFileSync(filepath, path.join(userDir(req.user.id), versionPath));
+    await fs.copyFile(filepath, path.join(dir, versionPath));
     file.versions.unshift({
       path: versionPath,
-      size: fs.statSync(filepath).size,
+      size: currentFile.size,
       createdAt: new Date()
     });
     file.versions = file.versions.slice(0, 20);
   }
-  fs.writeFileSync(filepath, req.body.content);
+  await fs.writeFile(filepath, req.body.content);
   file.size = Buffer.byteLength(req.body.content, "utf8");
   await file.save();
   res.json({ message: "File saved", file });
@@ -255,12 +285,12 @@ export const searchFiles = async (req, res) => {
     owner: req.user.id,
     deletedAt: null,
     name: { $regex: escaped, $options: "i" }
-  }).limit(100);
+  }).limit(100).lean();
   res.json(files);
 };
 
 export const listRecycleBin = async (req, res) => {
-  const files = await File.find({ owner: req.user.id, deletedAt: { $ne: null } });
+  const files = await File.find({ owner: req.user.id, deletedAt: { $ne: null } }).lean();
   res.json(files);
 };
 
@@ -279,33 +309,43 @@ export const permanentDeleteItem = async (req, res) => {
 };
 
 export const uploadFiles = async (req, res) => {
-  const parent = await getOwnedParent(req.body.parent, req.user.id);
   const uploaded = req.files || [];
-  if (!uploaded.length) throw new ApiError(400, "No files uploaded");
-
-  const usage = await getUsageBytes(req.user.id);
-  const incoming = uploaded.reduce((total, file) => total + file.size, 0);
-  if (usage + incoming > STORAGE_QUOTA_BYTES) {
-    throw new ApiError(413, "Storage quota exceeded");
-  }
-
-  const dir = userDir(req.user.id);
   const created = [];
-  for (const upload of uploaded) {
-    const name = typeof upload.originalname === "string"
-      ? upload.originalname.replace(/[\\/\0]/g, "_").slice(0, 255)
-      : "uploaded-file";
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}-${name}`;
-    fs.writeFileSync(path.join(dir, filename), upload.buffer);
-    created.push(await File.create({
-      name,
-      type: "file",
-      path: filename,
-      size: upload.size,
-      mimeType: upload.mimetype || "application/octet-stream",
-      parent,
-      owner: req.user.id
+  try {
+    if (!uploaded.length) throw new ApiError(400, "No files uploaded");
+    const parent = await getOwnedParent(req.body.parent, req.user.id);
+    const usage = await getUsageBytes(req.user.id);
+    const incoming = uploaded.reduce((total, file) => total + file.size, 0);
+    if (usage + incoming > STORAGE_QUOTA_BYTES) {
+      throw new ApiError(413, "Storage quota exceeded");
+    }
+
+    for (const upload of uploaded) {
+      const name = typeof upload.originalname === "string"
+        ? upload.originalname.replace(/[\\/\0]/g, "_").slice(0, 255)
+        : "uploaded-file";
+      created.push(await File.create({
+        name,
+        type: "file",
+        path: upload.filename,
+        size: upload.size,
+        mimeType: upload.mimetype || "application/octet-stream",
+        parent,
+        owner: req.user.id
+      }));
+    }
+  } catch (error) {
+    if (created.length) {
+      await File.deleteMany({ _id: { $in: created.map((file) => file._id) }, owner: req.user.id });
+    }
+    await Promise.all(uploaded.map(async (file) => {
+      try {
+        await fs.unlink(file.path);
+      } catch (cleanupError) {
+        if (cleanupError.code !== "ENOENT") throw cleanupError;
+      }
     }));
+    throw error;
   }
   res.status(201).json(created);
 };

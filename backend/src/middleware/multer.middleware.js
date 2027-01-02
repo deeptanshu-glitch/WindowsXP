@@ -1,7 +1,20 @@
+import { randomUUID } from "crypto";
+import fs from "fs";
+import path from "path";
 import multer from "multer";
 
+const storage = multer.diskStorage({
+  destination(req, file, callback) {
+    const destination = path.resolve("storage", String(req.user.id));
+    fs.mkdir(destination, { recursive: true }, (error) => callback(error, destination));
+  },
+  filename(req, file, callback) {
+    callback(null, randomUUID());
+  }
+});
+
 const upload = multer({
-  storage: multer.memoryStorage(),
+  storage,
   limits: { fileSize: 25 * 1024 * 1024, files: 10 }
 });
 

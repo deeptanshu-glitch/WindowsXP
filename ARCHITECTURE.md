@@ -54,7 +54,7 @@ Important middleware:
 - API and authentication rate limits
 - Request logging
 - Central error handler
-- Upload memory storage with a file-size limit
+- Uploads stream to per-user disk storage with file-count and size limits, avoiding whole-upload buffering in memory
 
 ## Authentication
 

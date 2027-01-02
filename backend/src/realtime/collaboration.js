@@ -1,4 +1,4 @@
-import fs from "fs";
+import fs from "fs/promises";
 import path from "path";
 import jwt from "jsonwebtoken";
 import { Server } from "socket.io";
@@ -46,12 +46,20 @@ const getDocumentAccess = async (documentId, userId) => {
   return entry ? { file: shared, permission: entry.permission } : null;
 };
 
-const getUserDir = (userId) => {
+const getUserDir = async (userId) => {
   const dir = path.join(BASE, String(userId));
-  fs.mkdirSync(dir, { recursive: true });
+  await fs.mkdir(dir, { recursive: true });
   return dir;
 };
 
+const readDocumentFile = async (filePath) => {
+  try {
+    return await fs.readFile(filePath, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return "";
+    throw error;
+  }
+};
 
 export const initializeCollaboration = (server) => {
   const io = new Server(server, {
@@ -97,8 +105,8 @@ export const initializeCollaboration = (server) => {
         let documentState = documents.get(documentId);
         if (!documentState) {
           const ydoc = new Y.Doc();
-          const filePath = path.join(getUserDir(access.file.owner), access.file.path);
-          const initialText = fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf8") : "";
+          const filePath = path.join(await getUserDir(access.file.owner), access.file.path);
+          const initialText = await readDocumentFile(filePath);
           ydoc.getText("content").insert(0, initialText);
           documentState = { ydoc, saveTimer: null };
           documents.set(documentId, documentState);
@@ -125,8 +133,8 @@ export const initializeCollaboration = (server) => {
           documentState.saveTimer = setTimeout(async () => {
             const content = documentState.ydoc.getText("content").toString();
             try {
-              const filePath = path.join(getUserDir(access.file.owner), access.file.path);
-              fs.writeFileSync(filePath, content, "utf8");
+              const filePath = path.join(await getUserDir(access.file.owner), access.file.path);
+              await fs.writeFile(filePath, content, "utf8");
               await File.updateOne(
                 { _id: documentId, owner: access.file.owner },
                 { $set: { size: Buffer.byteLength(content, "utf8"), updatedAt: new Date() } }
