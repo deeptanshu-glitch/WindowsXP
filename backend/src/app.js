@@ -6,6 +6,8 @@ import { ApiError } from "./utils/ApiError.js";
 import { requestLogger } from "./middleware/requestLogger.middleware.js";
 import { apiLimiter, authLimiter } from "./middleware/rateLimit.middleware.js";
 import { logger } from "./utils/logger.js";
+import jwt from "jsonwebtoken";
+import { User } from "./models/User.model.js";
 
 
 const app = express()
@@ -53,11 +55,10 @@ app.get("/api/auth/me", async (req, res) => {
       return res.json({ authenticated: false });
     }
 
-    const jwt = await import('jsonwebtoken');
-    const { User } = await import("./models/User.model.js");
-
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-    const user = await User.findById(decoded?._id).select("-passwordHash -refreshToken");
+    const user = await User.findById(decoded?._id)
+      .select("-passwordHash -refreshToken")
+      .lean();
     if (!user) {
       return res.json({ authenticated: false });
     }

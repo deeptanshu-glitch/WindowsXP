@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import fs from "fs";
+import fs from "fs/promises";
 import path from "path";
 import express from "express";
 import File from "../models/File.model.js";
@@ -11,9 +11,9 @@ const GEMINI_URL =
 const BASE = path.resolve("storage");
 const pendingConfirmations = new Map();
 
-const userDir = (userId) => {
+const userDir = async (userId) => {
   const dir = path.join(BASE, String(userId));
-  fs.mkdirSync(dir, { recursive: true });
+  await fs.mkdir(dir, { recursive: true });
   return dir;
 };
 
@@ -91,9 +91,12 @@ const findOwnedItem = async (userId, name) => {
 
 const getReadableText = async (item, userId) => {
   if (!item || item.type !== "file") throw new Error("The requested item is not a text file");
-  const filePath = path.join(userDir(userId), item.path);
-  if (!fs.existsSync(filePath)) throw new Error("The requested file is missing");
-  return fs.readFileSync(filePath, "utf8");
+  try {
+    return await fs.readFile(path.join(await userDir(userId), item.path), "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") throw new Error("The requested file is missing");
+    throw error;
+  }
 };
 
 const softDeleteChildren = async (item, userId) => {
@@ -135,7 +138,7 @@ const executeTool = async (toolName, args, userId) => {
       const existing = await File.findOne({ owner: userId, parent: null, name, deletedAt: null });
       if (existing) throw new Error(`A file named "${name}" already exists`);
       const filename = `${Date.now()}-${name.replace(/[\\/\0]/g, "_")}`;
-      fs.writeFileSync(path.join(userDir(userId), filename), content, "utf8");
+      await fs.writeFile(path.join(await userDir(userId), filename), content, "utf8");
       await File.create({
         name,
         type: "file",
